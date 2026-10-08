@@ -19,21 +19,21 @@ export const EDUCATION_STAGES: StageInfo[] = [
   },
   {
     id: 'lower_primary',
-    label: 'Lower Primary',
+    label: 'Lower Primary (Basic 1–3)',
     shortLabel: 'Lower Pri',
-    grades: ['Primary 1', 'Primary 2', 'Primary 3']
+    grades: ['Basic 1', 'Basic 2', 'Basic 3']
   },
   {
     id: 'upper_primary',
-    label: 'Upper Primary',
+    label: 'Upper Primary (Basic 4–6)',
     shortLabel: 'Upper Pri',
-    grades: ['Primary 4', 'Primary 5', 'Primary 6']
+    grades: ['Basic 4', 'Basic 5', 'Basic 6']
   },
   {
     id: 'jhs',
     label: 'Junior High School (CCP)',
     shortLabel: 'JHS / CCP',
-    grades: ['JHS 1', 'JHS 2', 'JHS 3']
+    grades: ['Basic 7 (JHS 1)', 'Basic 8 (JHS 2)', 'Basic 9 (JHS 3)']
   },
   {
     id: 'shs',
@@ -134,21 +134,11 @@ export const STAGE_SUBJECTS: Record<EducationStage, string[]> = {
 export function getStageForGrade(grade: string): EducationStage {
   const g = (grade || '').toLowerCase();
   if (g.includes('kg') || g.includes('kindergarten')) return 'kg';
-  if (g.includes('1') || g.includes('2') || g.includes('3')) {
-    if (g.includes('jhs') || g.includes('basic 7') || g.includes('basic 8') || g.includes('basic 9')) return 'jhs';
-    if (g.includes('shs') || g.includes('form')) return 'shs';
-    if (g.includes('primary') || g.includes('basic') || g.includes('grade') || g.includes('class')) return 'lower_primary';
-  }
-  if (g.includes('4') || g.includes('5') || g.includes('6')) {
-    return 'upper_primary';
-  }
-  if (g.includes('7') || g.includes('8') || g.includes('9') || g.includes('jhs')) {
-    return 'jhs';
-  }
-  if (g.includes('10') || g.includes('11') || g.includes('12') || g.includes('shs')) {
-    return 'shs';
-  }
-  return 'jhs'; // default
+  if (g.includes('shs') || g.includes('form') || g.includes('senior')) return 'shs';
+  if (g.includes('jhs') || g.includes('basic 7') || g.includes('basic 8') || g.includes('basic 9') || g.includes('grade 7') || g.includes('grade 8') || g.includes('grade 9')) return 'jhs';
+  if (g.includes('4') || g.includes('5') || g.includes('6')) return 'upper_primary';
+  if (g.includes('1') || g.includes('2') || g.includes('3')) return 'lower_primary';
+  return 'upper_primary'; // default
 }
 
 // Get subjects specifically adapted for a given grade

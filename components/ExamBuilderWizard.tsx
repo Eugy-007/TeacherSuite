@@ -95,6 +95,7 @@ import {
   EducationStage,
   RecentClassSubject 
 } from '../data/subjectPresets';
+import { normalizeGESClassName } from '../services/curriculumMatcher';
 
 interface WorkspaceSchemeWeek {
   week: number;
@@ -157,22 +158,7 @@ const SECTION_B_RULE_PRESETS = [
 ];
 
 export const normalizeGradeForExam = (g: string): string => {
-  if (!g) return 'JHS 1';
-  if (g.includes('Basic 7') || g.includes('JHS 1')) return 'JHS 1';
-  if (g.includes('Basic 8') || g.includes('JHS 2')) return 'JHS 2';
-  if (g.includes('Basic 9') || g.includes('JHS 3')) return 'JHS 3';
-  if (g.includes('Basic 1') || g.includes('Primary 1')) return 'Primary 1';
-  if (g.includes('Basic 2') || g.includes('Primary 2')) return 'Primary 2';
-  if (g.includes('Basic 3') || g.includes('Primary 3')) return 'Primary 3';
-  if (g.includes('Basic 4') || g.includes('Primary 4')) return 'Primary 4';
-  if (g.includes('Basic 5') || g.includes('Primary 5')) return 'Primary 5';
-  if (g.includes('Basic 6') || g.includes('Primary 6')) return 'Primary 6';
-  if (g.includes('KG 1')) return 'KG 1';
-  if (g.includes('KG 2')) return 'KG 2';
-  if (g.includes('SHS 1')) return 'SHS 1';
-  if (g.includes('SHS 2')) return 'SHS 2';
-  if (g.includes('SHS 3')) return 'SHS 3';
-  return g;
+  return normalizeGESClassName(g || 'Basic 4');
 };
 
 export const getDefaultScratchTopics = (s: string): string => {
@@ -360,11 +346,11 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
   const [showWorkspaceSchemeModal, setShowWorkspaceSchemeModal] = useState(false);
 
   // Step 2: Meta Info (Class & Subject Settings)
-  const [selectedGrade, setSelectedGrade] = useState('Primary 3');
-  const [selectedSubject, setSelectedSubject] = useState('Computing / ICT');
+  const [selectedGrade, setSelectedGrade] = useState('Basic 4');
+  const [selectedSubject, setSelectedSubject] = useState('Integrated Science');
   const [selectedTerm, setSelectedTerm] = useState('Term 1');
   const [academicYear, setAcademicYear] = useState('2026/2027');
-  const [activeStageTab, setActiveStageTab] = useState<EducationStage>(() => getStageForGrade('Primary 3'));
+  const [activeStageTab, setActiveStageTab] = useState<EducationStage>(() => getStageForGrade('Basic 4'));
   const [recentClassPairs, setRecentClassPairs] = useState<RecentClassSubject[]>(() => getRecentClassSubjects());
   const [showGhanaianDialectPicker, setShowGhanaianDialectPicker] = useState(false);
 
@@ -477,7 +463,7 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
   const [copiedKey, setCopiedKey] = useState(false);
 
   // UX Enhancements: Presets, Magic Actions, Math Palette & Blueprint Health
-  const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
+  const [selectedPreset, setSelectedPreset] = useState<string | null>('end_of_term');
   const [refiningQId, setRefiningQId] = useState<string | null>(null);
   const [openMagicMenuQId, setOpenMagicMenuQId] = useState<string | null>(null);
   const [showBlueprintHealthDrawer, setShowBlueprintHealthDrawer] = useState(false);
@@ -1508,6 +1494,20 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
     showSuccess(`Loaded "${exam.examTitle} (${exam.subject})" from archive!`);
   };
 
+  // Reuse exam parameters as blueprint in Wizard
+  const handleReuseBlueprint = (exam: ExamPaper) => {
+    setSelectedGrade(normalizeGradeForExam(exam.gradeLevel));
+    setSelectedSubject(normalizeSubjectForExam(exam.subject));
+    if (exam.term) setSelectedTerm(exam.term);
+    if (exam.academicYear) setAcademicYear(exam.academicYear);
+    setExamTitle(exam.examTitle);
+    setObjectiveCount(exam.objectiveQuestions?.length || 20);
+    setTheoryCount(exam.theoryQuestions?.length || 4);
+    if (exam.duration) setDuration(exam.duration);
+    setStep(2);
+    showSuccess(`Loaded settings from "${exam.examTitle}". Ready to configure!`);
+  };
+
   // Delete Saved Exam from Archive
   const handleDeleteSavedExam = async (examId: string) => {
     if (!window.confirm('Are you sure you want to delete this saved examination paper?')) return;
@@ -1662,204 +1662,342 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
       </header>
 
       {/* Main Container */}
-      <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
         
         {/* STEP 1: Start Mode & 1-Click Exam Presets */}
         {step === 1 && (
-          <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-200">
+          <div className="space-y-6 animate-in fade-in duration-200">
             
             {/* Header: Clean hierarchy without redundant badges */}
-            <div className="space-y-1">
-              <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Create Examination
-              </h1>
-              <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                Choose your curriculum source and select an examination blueprint format.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h1 className={`text-xl sm:text-2xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  Create Examination
+                </h1>
+                <p className={`text-xs sm:text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'} mt-0.5`}>
+                  Choose your curriculum source and select an examination blueprint format.
+                </p>
+              </div>
             </div>
 
-            {/* Main Configuration Card */}
-            <div className={`rounded-2xl border shadow-sm p-6 sm:p-8 space-y-7 ${
-              isDark ? 'bg-[#0f1422] border-slate-800' : 'bg-white border-slate-200'
-            }`}>
+            {/* 2-Column Responsive Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               
-              {/* 1. Curriculum Source Selector */}
-              <div className="space-y-2.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Curriculum Source
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Left Column: Source & Blueprint Configuration Form (lg:col-span-7) */}
+              <div className="lg:col-span-7 space-y-5">
+                <div className={`rounded-lg border p-5 sm:p-6 space-y-6 ${
+                  isDark ? 'bg-[#0f1422] border-slate-800' : 'bg-white border-slate-300'
+                }`}>
                   
-                  {/* Option 1: Official National Scheme */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStartMode('scheme');
-                      setSelectedWorkspaceScheme(null);
-                    }}
-                    className={`h-full p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                      startMode === 'scheme'
-                        ? isDark ? 'border-indigo-500 bg-indigo-950/40 ring-2 ring-indigo-500/30' : 'border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-500/20'
-                        : isDark ? 'bg-slate-950 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Layers className="w-4 h-4 text-indigo-500 shrink-0" />
-                        <span className="font-semibold text-slate-900 dark:text-white text-sm">Official NaCCA Scheme</span>
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                        Standard 12-week national curriculum pacing
-                      </p>
-                    </div>
-                  </button>
-
-                  {/* Option 2: Termly Scheme Workspace */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStartMode('workspace');
-                      if (workspaceSchemes.length > 0) {
-                        setShowWorkspaceSchemeModal(true);
-                      }
-                    }}
-                    className={`h-full p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                      startMode === 'workspace'
-                        ? isDark ? 'border-indigo-500 bg-indigo-950/40 ring-2 ring-indigo-500/30' : 'border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-500/20'
-                        : isDark ? 'bg-slate-950 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <FolderOpen className="w-4 h-4 text-indigo-500 shrink-0" />
-                          <span className="font-semibold text-slate-900 dark:text-white text-sm">Scheme Workspace</span>
-                        </div>
-                        {workspaceSchemes.length > 0 && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300">
-                            {workspaceSchemes.length}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                        Load your saved custom termly schemes
-                      </p>
-                    </div>
-                  </button>
-
-                  {/* Option 3: From Scratch */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStartMode('scratch');
-                      setSelectedWorkspaceScheme(null);
-                    }}
-                    className={`h-full p-4 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                      startMode === 'scratch'
-                        ? isDark ? 'border-indigo-500 bg-indigo-950/40 ring-2 ring-indigo-500/30' : 'border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-500/20'
-                        : isDark ? 'bg-slate-950 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <BookOpen className="w-4 h-4 text-indigo-500 shrink-0" />
-                        <span className="font-semibold text-slate-900 dark:text-white text-sm">Custom Topics</span>
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-normal">
-                        Enter manual topics and assessment strands
-                      </p>
-                    </div>
-                  </button>
-
-                </div>
-              </div>
-
-              {/* 2. Examination Blueprint / Presets */}
-              <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Exam Blueprint & Structure
-                  </label>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">Pre-configured mark weighting</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {EXAM_PRESETS.map((p) => {
-                    const Icon = p.icon;
-                    const isSelected = selectedPreset === p.id;
-                    return (
+                  {/* 1. Curriculum Source Selector */}
+                  <div className="space-y-2.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Curriculum Source
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      
+                      {/* Option 1: Official National Scheme */}
                       <button
-                        key={p.id}
                         type="button"
-                        onClick={() => applyExamPreset(p.id)}
-                        className={`h-full flex flex-col justify-between p-4 rounded-xl border text-left cursor-pointer transition-all ${
-                          isSelected
-                            ? isDark
-                              ? 'border-indigo-500 bg-indigo-950/40 ring-2 ring-indigo-500/30 shadow-xs'
-                              : 'border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-500/20 shadow-xs'
-                            : isDark
-                              ? 'border-slate-800 bg-slate-950/60 hover:border-slate-700 hover:bg-slate-900/40'
-                              : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                        onClick={() => {
+                          setStartMode('scheme');
+                          setSelectedWorkspaceScheme(null);
+                        }}
+                        className={`h-full p-3.5 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                          startMode === 'scheme'
+                            ? isDark 
+                              ? 'border-indigo-500 bg-indigo-950/40 ring-1 ring-indigo-500/40' 
+                              : 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-500/30'
+                            : isDark 
+                              ? 'bg-slate-950 border-slate-800 hover:border-slate-700' 
+                              : 'bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50/60'
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-3 mb-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                              isSelected
-                                ? 'bg-indigo-600 text-white'
-                                : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600'
-                            }`}>
-                              <Icon className="w-4 h-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <h3 className={`font-semibold text-sm leading-snug ${
-                                isDark ? 'text-white' : 'text-slate-900'
-                              }`}>
-                                {p.name}
-                              </h3>
-                            </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <Layers className="w-4 h-4 text-indigo-500 shrink-0" />
+                            <span className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">Official NaCCA Scheme</span>
                           </div>
-                          
-                          {/* Active Checkmark Badge / Radio Indicator */}
-                          <div className="shrink-0 mt-0.5">
-                            {isSelected ? (
-                              <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
-                                <Check className="w-3 h-3 stroke-[3]" />
-                              </span>
-                            ) : (
-                              <span className="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-slate-600 block transition-colors" />
-                            )}
-                          </div>
-                        </div>
-
-                        <div className={`pt-2.5 border-t flex items-center justify-between text-xs ${
-                          isSelected
-                            ? isDark ? 'border-indigo-900/60' : 'border-indigo-100'
-                            : isDark ? 'border-slate-800/80' : 'border-slate-100'
-                        }`}>
-                          <span className="font-medium text-slate-600 dark:text-slate-400">
-                            {p.objectiveCount} MCQs + {p.theoryCount} Theory
-                          </span>
-                          <span className="font-medium text-slate-600 dark:text-slate-400 font-mono">
-                            {p.timeLimit}
-                          </span>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
+                            Standard 12-week national curriculum pacing
+                          </p>
                         </div>
                       </button>
-                    );
-                  })}
+
+                      {/* Option 2: Termly Scheme Workspace */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStartMode('workspace');
+                          if (workspaceSchemes.length > 0) {
+                            setShowWorkspaceSchemeModal(true);
+                          }
+                        }}
+                        className={`h-full p-3.5 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                          startMode === 'workspace'
+                            ? isDark 
+                              ? 'border-indigo-500 bg-indigo-950/40 ring-1 ring-indigo-500/40' 
+                              : 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-500/30'
+                            : isDark 
+                              ? 'bg-slate-950 border-slate-800 hover:border-slate-700' 
+                              : 'bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50/60'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <FolderOpen className="w-4 h-4 text-indigo-500 shrink-0" />
+                              <span className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">Scheme Workspace</span>
+                            </div>
+                            {workspaceSchemes.length > 0 && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300">
+                                {workspaceSchemes.length}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
+                            Load your saved custom termly schemes
+                          </p>
+                        </div>
+                      </button>
+
+                      {/* Option 3: From Scratch */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStartMode('scratch');
+                          setSelectedWorkspaceScheme(null);
+                        }}
+                        className={`h-full p-3.5 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                          startMode === 'scratch'
+                            ? isDark 
+                              ? 'border-indigo-500 bg-indigo-950/40 ring-1 ring-indigo-500/40' 
+                              : 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-500/30'
+                            : isDark 
+                              ? 'bg-slate-950 border-slate-800 hover:border-slate-700' 
+                              : 'bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50/60'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <BookOpen className="w-4 h-4 text-indigo-500 shrink-0" />
+                            <span className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">Custom Topics</span>
+                          </div>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-normal">
+                            Enter manual topics and assessment strands
+                          </p>
+                        </div>
+                      </button>
+
+                    </div>
+                  </div>
+
+                  {/* 2. Examination Blueprint / Presets */}
+                  <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Exam Blueprint & Structure
+                      </label>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">Pre-configured mark weighting</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {EXAM_PRESETS.map((p) => {
+                        const Icon = p.icon;
+                        const isSelected = selectedPreset === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => applyExamPreset(p.id)}
+                            className={`h-full flex flex-col justify-between p-3.5 rounded-lg border text-left cursor-pointer transition-all ${
+                              isSelected
+                                ? isDark
+                                  ? 'border-indigo-500 bg-indigo-950/40 ring-1 ring-indigo-500/30'
+                                  : 'border-indigo-600 bg-indigo-50/50 ring-1 ring-indigo-500/20'
+                                : isDark
+                                  ? 'border-slate-800 bg-slate-950/60 hover:border-slate-700 hover:bg-slate-900/40'
+                                  : 'border-slate-300 bg-white hover:border-slate-400 hover:bg-slate-50/60'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-3 mb-2.5">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                                  isSelected
+                                    ? 'bg-indigo-600 text-white'
+                                    : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600'
+                                }`}>
+                                  <Icon className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <h3 className={`font-semibold text-xs sm:text-sm leading-snug ${
+                                    isDark ? 'text-white' : 'text-slate-900'
+                                  }`}>
+                                    {p.name}
+                                  </h3>
+                                </div>
+                              </div>
+                              
+                              {/* Active Checkmark Badge / Radio Indicator */}
+                              <div className="shrink-0 mt-0.5">
+                                {isSelected ? (
+                                  <span className="w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                  </span>
+                                ) : (
+                                  <span className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600 block transition-colors" />
+                                )}
+                              </div>
+                            </div>
+
+                            <div className={`pt-2 border-t flex items-center justify-between text-xs ${
+                              isSelected
+                                ? isDark ? 'border-indigo-900/60' : 'border-indigo-100'
+                                : isDark ? 'border-slate-800' : 'border-slate-200'
+                            }`}>
+                              <span className="font-medium text-slate-600 dark:text-slate-400 text-[11px]">
+                                {p.objectiveCount} MCQs + {p.theoryCount} Theory
+                              </span>
+                              <span className="font-medium text-slate-600 dark:text-slate-400 font-mono text-[11px]">
+                                {p.timeLimit}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Primary Action Row - Standard 40px aligned button */}
+                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      Step 1 of 4 • Format selection
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                      className="h-10 px-5 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-none"
+                    >
+                      <span>Continue to Class & Subject Settings</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+
                 </div>
               </div>
 
-              {/* Primary Action Button */}
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-[0.99]"
-                >
-                  <span>Continue to Class & Subject Settings</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+              {/* Right Column: Saved & Recent Examinations List (lg:col-span-5) */}
+              <div className="lg:col-span-5 space-y-4">
+                <div className={`rounded-lg border p-4 sm:p-5 space-y-4 ${
+                  isDark ? 'bg-[#0f1422] border-slate-800' : 'bg-white border-slate-300'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Archive className="w-4 h-4 text-indigo-500" />
+                      <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Saved & Recent Examinations
+                      </h2>
+                    </div>
+                    {savedExams.length > 0 && (
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                        {savedExams.length} saved
+                      </span>
+                    )}
+                  </div>
+
+                  {savedExams.length === 0 ? (
+                    <div className="py-6 text-center space-y-2">
+                      <FileText className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
+                      <p className="text-xs font-medium text-slate-700 dark:text-slate-300">No saved exams yet</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+                        Generated exams will appear here with one-click print, export to Word, and class reuse.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1 custom-scrollbar">
+                      {savedExams.slice(0, 6).map((exam) => {
+                        const classLabel = normalizeGradeForExam(exam.gradeLevel);
+                        return (
+                          <div
+                            key={exam.id}
+                            className={`p-3 rounded-lg border transition-all space-y-2 ${
+                              isDark
+                                ? 'bg-slate-950/80 border-slate-800 hover:border-slate-700'
+                                : 'bg-slate-50/70 border-slate-200 hover:border-slate-300 hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <h4 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug">
+                                  {exam.examTitle}
+                                </h4>
+                                <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                                    {exam.subject}
+                                  </span>
+                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                    {classLabel}
+                                  </span>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                    {exam.term || 'Term 1'}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                              <span>
+                                {exam.objectiveQuestions?.length || 0} MCQs · {exam.theoryQuestions?.length || 0} Theory
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenSavedExam(exam)}
+                                  className="h-7 px-2.5 rounded text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer transition-colors"
+                                >
+                                  Open
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleReuseBlueprint(exam)}
+                                  className="h-7 px-2 rounded text-[11px] font-medium border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+                                  title="Reuse Blueprint & Settings"
+                                >
+                                  Reuse
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await exportExamToDocx(exam, false);
+                                    showSuccess('Exported Word document!');
+                                  }}
+                                  className="h-7 w-7 flex items-center justify-center rounded border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+                                  title="Download Word Document"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* GES Examination Specifications Tip Card */}
+                  <div className={`p-3 rounded-lg border text-xs space-y-1.5 ${
+                    isDark ? 'bg-slate-950/40 border-slate-800/80 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600'
+                  }`}>
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-slate-200">
+                      <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" />
+                      <span>NaCCA Table of Specifications</span>
+                    </div>
+                    <p className="text-[11px] leading-relaxed">
+                      Questions are balanced across Bloom’s Taxonomy levels (Knowledge, Understanding, Application & High-Order Thinking) according to official GES assessment standards.
+                    </p>
+                  </div>
+
+                </div>
               </div>
 
             </div>
