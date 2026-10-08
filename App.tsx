@@ -356,6 +356,7 @@ const App: React.FC = () => {
   const [lessons, setLessons] = useState<LessonSlot[]>([]);
   const [currentSlotId, setCurrentSlotId] = useState<string | null>(null);
   const [showTimetableSetup, setShowTimetableSetup] = useState(false);
+  const [timetableInitialPreset, setTimetableInitialPreset] = useState<'primary' | 'jhs' | null>(null);
   const [currentHistoryEntryId, setCurrentHistoryEntryId] = useState<string | null>(null);
   const [liveAssignments, setLiveAssignments] = useState<ActiveQuiz[]>([]);
   const [showSchoolAdminPortal, setShowSchoolAdminPortal] = useState(false);
@@ -2299,7 +2300,11 @@ const App: React.FC = () => {
         <TimetableSetup 
           timetable={timetable} 
           onSave={handleSaveTimetable} 
-          onClose={() => setShowTimetableSetup(false)} 
+          onClose={() => {
+            setShowTimetableSetup(false);
+            setTimetableInitialPreset(null);
+          }} 
+          initialPreset={timetableInitialPreset}
         />
       )}
 
@@ -2769,7 +2774,10 @@ const App: React.FC = () => {
                 if (lessonSlotId) setCurrentSlotId(lessonSlotId);
                 setActiveTab(AppMode.PLANNER);
               }}
-              onSetupTimetable={() => setShowTimetableSetup(true)}
+              onSetupTimetable={(preset) => {
+                setTimetableInitialPreset(preset || null);
+                setShowTimetableSetup(true);
+              }}
               onDuplicateLesson={(lesson, targetEntry) => {
                  handleDuplicateLesson(lesson, targetEntry);
               }}

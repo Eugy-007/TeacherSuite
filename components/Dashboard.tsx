@@ -18,7 +18,7 @@ interface DashboardProps {
   onRequestPaywall?: () => void;
   onGenerateWeekly?: () => void;
   onFixLesson: (topic: string, grade: string, subject?: string, timetableEntryId?: string, lessonSlotId?: string) => void;
-  onSetupTimetable: () => void;
+  onSetupTimetable: (preset?: 'primary' | 'jhs') => void;
   onDuplicateLesson: (lesson: HistoryEntry, targetEntry: TimetableEntry) => void;
   onGenerateWeeklyLessons: () => void;
   onEditLesson?: (historyEntryId: string) => void;
@@ -376,7 +376,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div className="flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
-                onClick={onSetupTimetable}
+                onClick={() => onSetupTimetable('primary')}
                 className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition-colors shadow-2xs cursor-pointer ${
                   isDark 
                     ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700' 
@@ -387,7 +387,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onSetupTimetable}
+                onClick={() => onSetupTimetable()}
                 className="px-4 py-2 bg-[#4338CA] hover:bg-[#3730A3] text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors shadow-xs cursor-pointer active:scale-98"
               >
                 Set up timetable
@@ -464,7 +464,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
               <button
                 type="button"
-                onClick={onSetupTimetable}
+                onClick={() => onSetupTimetable()}
                 className="text-xs sm:text-sm font-semibold text-[#4338CA] dark:text-indigo-400 hover:underline cursor-pointer"
               >
                 Edit periods

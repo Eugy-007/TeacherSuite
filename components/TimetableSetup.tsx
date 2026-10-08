@@ -9,6 +9,7 @@ interface TimetableSetupProps {
   timetable: TimetableEntry[];
   onSave: (timetable: TimetableEntry[]) => void;
   onClose: () => void;
+  initialPreset?: 'primary' | 'jhs' | null;
 }
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -27,7 +28,7 @@ const COMMON_SUBJECTS = [
   { name: 'Physical Education', color: 'border-lime-300 bg-lime-50 text-lime-900' }
 ];
 
-export const TimetableSetup: React.FC<TimetableSetupProps> = ({ timetable: initialTimetable, onSave, onClose }) => {
+export const TimetableSetup: React.FC<TimetableSetupProps> = ({ timetable: initialTimetable, onSave, onClose, initialPreset }) => {
   const [entries, setEntries] = useState<TimetableEntry[]>(initialTimetable);
   const [presetNotification, setPresetNotification] = useState<string | null>(null);
 
@@ -35,6 +36,14 @@ export const TimetableSetup: React.FC<TimetableSetupProps> = ({ timetable: initi
     setPresetNotification(msg);
     setTimeout(() => setPresetNotification(null), 3000);
   };
+
+  React.useEffect(() => {
+    if (initialPreset === 'primary') {
+      handleLoadPrimaryPreset();
+    } else if (initialPreset === 'jhs') {
+      handleLoadJHSPreset();
+    }
+  }, [initialPreset]);
 
   const handleAddEntry = (day: string) => {
     const dayEntries = entries.filter(e => e.dayOfWeek === day).sort((a, b) => a.endTime.localeCompare(b.endTime));
@@ -234,7 +243,7 @@ export const TimetableSetup: React.FC<TimetableSetupProps> = ({ timetable: initi
                 </span>
               </div>
               <p className="text-xs font-medium text-slate-600 mt-0.5">
-                Configure your weekly recurring period slots for Sunday Dashboard readiness tracking.
+                Configure your weekly recurring period slots for Weekly Schedule readiness tracking.
               </p>
             </div>
           </div>
@@ -370,6 +379,13 @@ export const TimetableSetup: React.FC<TimetableSetupProps> = ({ timetable: initi
                     <div className="border-2 border-dashed border-slate-200 bg-slate-50/50 rounded-xl p-4 text-center text-slate-500 text-xs font-medium flex flex-col items-center justify-center flex-1 min-h-[180px] gap-2">
                       <Calendar size={22} className="text-slate-400 opacity-60" />
                       <span>No classes scheduled</span>
+                      <button 
+                        type="button"
+                        onClick={handleLoadPrimaryPreset}
+                        className="mt-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 cursor-pointer"
+                      >
+                        <Zap size={11} className="text-amber-500 fill-amber-500" /> Fill GES Primary
+                      </button>
                     </div>
                   ) : (
                     <div className="space-y-2.5 overflow-y-auto max-h-[58vh] pr-0.5 custom-scrollbar">
