@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1015732469737",
+    "firebase_url": "https://my-school-system-de2e7-default-rtdb.firebaseio.com",
+    "project_id": "my-school-system-de2e7",
+    "storage_bucket": "my-school-system-de2e7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1015732469737:android:0b93bf4ce50fcecce2d578",
+        "android_client_info": {
+          "package_name": "com.teachersuite.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1015732469737-6vdgl03936qcgpchvl4b9mvmmtcq4e2v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.teachersuite.app",
+            "certificate_hash": "9cf897b54a8143057212a2eda7c5343d1ce685e7"
+          }
+        },
+        {
+          "client_id": "1015732469737-ufjuc4j9fd6jm7rfb89hhvrb7tkv53kq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAZLOXa_f4Fq87pCfO8ASV21OyD3p01lN8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1015732469737-ufjuc4j9fd6jm7rfb89hhvrb7tkv53kq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

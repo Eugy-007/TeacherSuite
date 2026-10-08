@@ -1,0 +1,11 @@
+{
+  "projectId": "my-school-system-de2e7",
+  "appId": "1:1015732469737:web:cf9f88c4cad0698ae2d578",
+  "apiKey": "AIzaSyD5dPI3s6ewcNKtIz8I2d5rRANBXviCwdY",
+  "authDomain": "my-school-system-de2e7.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "my-school-system-de2e7.firebasestorage.app",
+  "messagingSenderId": "1015732469737",
+  "measurementId": "",
+  "databaseURL": "https://my-school-system-de2e7-default-rtdb.firebaseio.com"
+}

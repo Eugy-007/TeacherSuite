@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "my-school-system-de2e7"
+  },
+  "targets": {
+    "my-school-system-de2e7": {
+      "firestore": {
+        "main": [
+          "ai-studio-remixcopyofcopyo-4074cbb8-f53f-40e9-8128-a3ffddae0681"
+        ]
+      }
+    }
+  }
+}

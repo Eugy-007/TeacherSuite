@@ -1,0 +1,7 @@
+{
+  "name": "Remix: Copy of Copy of LessonPlanner AI 2",
+  "description": "An AI-powered curriculum designer for teachers to generate structured lesson plans instantly.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

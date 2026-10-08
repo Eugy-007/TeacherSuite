@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile containing app settings.",
+      "type": "object",
+      "properties": {
+        "themeId": {
+          "type": "string",
+          "description": "The user's selected theme"
+        },
+        "lastActive": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of last activity"
+        }
+      }
+    },
+    "SharedPlan": {
+      "title": "SharedPlan",
+      "description": "A generated lesson plan shared by a user.",
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "object",
+          "description": "The lesson plan JSON content"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The ID of the user who shared the plan, or null if anonymous"
+        }
+      },
+      "required": ["plan", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "User profiles storing user preferences like themes."
+    },
+    "shared_plans/{planId}": {
+      "schema": {
+        "$ref": "#/entities/SharedPlan"
+      },
+      "description": "Publicly shared lesson plans."
+    }
+  }
+}

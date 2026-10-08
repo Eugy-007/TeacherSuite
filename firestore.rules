@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /{path=**}/history/{historyId} {
+      allow read: if resource.data.type == 'quiz_result';
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isDev() {
+      return isSignedIn() && (
+        request.auth.token.email == 'eugesilver3@gmail.com' ||
+        (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) 
+         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isDev == true)
+      );
+    }
+
+    match /system_config/{configId} {
+      allow read: if true;
+      allow write: if isDev();
+    }
+
+    match /schools/{schoolId} {
+      allow read: if isSignedIn();
+      allow write: if isDev() || (isSignedIn() && (
+        resource == null || 
+        resource.data.adminUid == request.auth.uid ||
+        resource.data.adminEmail == request.auth.token.email
+      ));
+
+      match /{document=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    match /admins/{userId} {
+      allow read: if isOwner(userId) || isDev();
+      allow write: if false;
+    }
+
+    match /activity_logs/{logId} {
+      allow create: if isSignedIn();
+      allow read, update, delete: if isDev();
+    }
+
+    match /admin_audit_log/{logId} {
+      allow create, read: if isDev();
+      allow update, delete: if false;
+    }
+
+    match /paystack_events/{eventId} {
+      allow read: if isDev();
+      allow write: if false;
+    }
+
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if isOwner(userId) || isDev();
+      
+      match /history/{historyId} {
+        allow read: if resource.data.type == 'quiz_result';
+      }
+
+      match /notifications/{notifId} {
+        allow read, update, delete: if isOwner(userId) || isDev();
+        allow create: if isSignedIn();
+      }
+
+      match /{document=**} {
+        allow read, write: if isOwner(userId) || isDev();
+      }
+    }
+
+    match /behaviour_observations/{observationId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /student_profiles/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+      
+      match /{document=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    match /vouchers/{voucherId} {
+      allow read, write: if isDev();
+    }
+
+    match /flashcard_decks/{deckId} {
+      allow read: if isOwner(resource.data.teacherId) || isDev() || (resource == null && isSignedIn());
+      allow write: if isOwner(request.resource.data.teacherId) || isDev();
+    }
+
+    match /shared_plans/{planId} {
+      allow get: if true;
+      
+      allow create: if request.resource.data.keys().hasAll(['plan', 'createdAt'])
+        && request.resource.data.plan is map
+        && request.resource.data.createdAt is string
+        && (!('ownerId' in request.resource.data) || request.resource.data.ownerId == null || request.resource.data.ownerId is string);
+        
+      allow update, delete: if isDev();
+      allow list: if isDev();
+    }
+
+    match /active_quizzes/{pin} {
+      allow read, write: if true;
+      
+      match /students/{studentId} {
+        allow read, write: if true;
+      }
+    }
+
+    match /classes/{classId} {
+      // Teachers can create their own classes
+      allow create: if isSignedIn() && request.resource.data.teacherId == request.auth.uid;
+      // Teacher who owns the class can read/update/delete it
+      // Students in the class can also read it
+      allow read: if isSignedIn() && (resource.data.teacherId == request.auth.uid || (resource.data.studentIds != null && request.auth.uid in resource.data.studentIds) || isDev());
+      allow update, delete: if isSignedIn() && (resource.data.teacherId == request.auth.uid || isDev());
+      // Admins can do anything
+      allow write: if isDev();
+    }
+
+    match /interactive_modules/{moduleId} {
+      // Anyone signed in can read a module
+      allow read: if isSignedIn();
+      // Only the teacher who owns it can create/update/delete
+      allow write: if isSignedIn() && (
+        (request.resource != null && request.resource.data.teacherId == request.auth.uid) || 
+        (resource != null && resource.data.teacherId == request.auth.uid) || 
+        isDev()
+      );
+      
+      match /students/{studentId} {
+        allow read, write: if isSignedIn(); // In a real app, restrict to studentId == request.auth.uid or teacher owner
+      }
+    }
+
+    match /module_results/{resultId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isDev();
+    }
+  }
+}

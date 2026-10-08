@@ -1,0 +1,335 @@
+export interface ThemeColors {
+  id: string;
+  name: string;
+  tagline: string;
+  bestFor: string;
+  category: 'Light & Minimalist' | 'Light & Soothing' | 'Warm Light' | 'Modern Light' | 'Dark Mode';
+  
+  // Body & Layout
+  bgBody: string;
+  textBody: string;
+  textMuted: string;
+  cardBg: string;
+  cardBorder: string;
+  inputBg: string;
+  
+  // Primary Actions & Branding
+  primaryBg: string;
+  primaryBgHover: string;
+  primaryText: string;
+  primaryLight: string; // Very light shade for backgrounds
+  
+  // Accents & Borders
+  accentBorder: string;
+  accentRing: string;
+  
+  // Lesson Display Specifics
+  gradient: string;
+  badgeBg: string;
+  badgeBorder: string;
+  bullet: string;
+  stepCircle: string;
+  stepText: string;
+  
+  // Specific Component Colors
+  iconColor: string;
+  assessmentBg: string;
+  assessmentBorder: string;
+  assessmentBar: string;
+}
+
+export const themes: Record<string, ThemeColors> = {
+  nordic: {
+    id: 'nordic',
+    name: 'Editorial Slate',
+    tagline: 'Inspection & Print Ready',
+    bestFor: 'Official GES submissions, clear exports & bright classrooms',
+    category: 'Light & Minimalist',
+    bgBody: 'bg-[#f8fafc]',
+    textBody: 'text-slate-900',
+    textMuted: 'text-slate-500',
+    cardBg: 'bg-white',
+    cardBorder: 'border-slate-200',
+    inputBg: 'bg-slate-50',
+    primaryBg: 'bg-indigo-600',
+    primaryBgHover: 'hover:bg-indigo-700',
+    primaryText: 'text-indigo-600',
+    primaryLight: 'bg-indigo-50',
+    accentBorder: 'border-slate-200',
+    accentRing: 'focus:ring-indigo-500',
+    gradient: 'from-indigo-600 via-blue-600 to-slate-700',
+    badgeBg: 'bg-indigo-50 text-indigo-700',
+    badgeBorder: 'border-indigo-200',
+    bullet: 'bg-indigo-600',
+    stepCircle: 'bg-indigo-50',
+    stepText: 'text-indigo-700',
+    iconColor: 'text-indigo-600',
+    assessmentBg: 'bg-slate-50',
+    assessmentBorder: 'border-slate-200',
+    assessmentBar: 'border-indigo-600'
+  },
+  calm: {
+    id: 'calm',
+    name: 'Zen Sage',
+    tagline: 'Anti-Fatigue & Focus',
+    bestFor: 'Long lesson planning sessions & reduced screen glare',
+    category: 'Light & Soothing',
+    bgBody: 'bg-[#f0f7f4]',
+    textBody: 'text-slate-900',
+    textMuted: 'text-emerald-700/80',
+    cardBg: 'bg-white',
+    cardBorder: 'border-emerald-200/80',
+    inputBg: 'bg-emerald-50/50',
+    primaryBg: 'bg-emerald-600',
+    primaryBgHover: 'hover:bg-emerald-700',
+    primaryText: 'text-emerald-800',
+    primaryLight: 'bg-emerald-100/70',
+    accentBorder: 'border-emerald-200/80',
+    accentRing: 'focus:ring-emerald-500',
+    gradient: 'from-emerald-600 via-teal-600 to-cyan-600',
+    badgeBg: 'bg-emerald-100/90 text-emerald-900',
+    badgeBorder: 'border-emerald-300/60',
+    bullet: 'bg-emerald-600',
+    stepCircle: 'bg-emerald-100',
+    stepText: 'text-emerald-900',
+    iconColor: 'text-emerald-600',
+    assessmentBg: 'bg-emerald-50/70',
+    assessmentBorder: 'border-emerald-200',
+    assessmentBar: 'border-emerald-500'
+  },
+  earthy: {
+    id: 'earthy',
+    name: 'Warm Savannah',
+    tagline: 'Heritage & Organic',
+    bestFor: 'Social Studies, OWOP & cultural curriculum units',
+    category: 'Warm Light',
+    bgBody: 'bg-[#faf6f0]',
+    textBody: 'text-stone-900',
+    textMuted: 'text-stone-600',
+    cardBg: 'bg-white',
+    cardBorder: 'border-amber-200/80',
+    inputBg: 'bg-amber-50/50',
+    primaryBg: 'bg-amber-700',
+    primaryBgHover: 'hover:bg-amber-800',
+    primaryText: 'text-amber-900',
+    primaryLight: 'bg-amber-100/70',
+    accentBorder: 'border-amber-200/80',
+    accentRing: 'focus:ring-amber-600',
+    gradient: 'from-amber-700 via-orange-600 to-yellow-600',
+    badgeBg: 'bg-amber-100/90 text-amber-900',
+    badgeBorder: 'border-amber-300/60',
+    bullet: 'bg-amber-700',
+    stepCircle: 'bg-amber-100',
+    stepText: 'text-amber-900',
+    iconColor: 'text-amber-600',
+    assessmentBg: 'bg-amber-50/70',
+    assessmentBorder: 'border-amber-200',
+    assessmentBar: 'border-amber-500'
+  },
+  espresso: {
+    id: 'espresso',
+    name: 'Academic Sepia',
+    tagline: 'Classic Manuscript',
+    bestFor: 'Reading comprehension, literature & deep study',
+    category: 'Warm Light',
+    bgBody: 'bg-[#fcfaf7]',
+    textBody: 'text-[#443627]',
+    textMuted: 'text-[#8c7a6b]',
+    cardBg: 'bg-white',
+    cardBorder: 'border-[#e8d8c8]',
+    inputBg: 'bg-[#f7f0e8]',
+    primaryBg: 'bg-[#78350f]',
+    primaryBgHover: 'hover:bg-[#92400e]',
+    primaryText: 'text-[#92400e]',
+    primaryLight: 'bg-[#f7f0e8]',
+    accentBorder: 'border-[#e8d8c8]',
+    accentRing: 'focus:ring-[#78350f]',
+    gradient: 'from-[#78350f] to-[#d97706]',
+    badgeBg: 'bg-[#f7f0e8] text-[#78350f]',
+    badgeBorder: 'border-[#e8d8c8]',
+    bullet: 'bg-[#d97706]',
+    stepCircle: 'bg-[#f7f0e8]',
+    stepText: 'text-[#78350f]',
+    iconColor: 'text-[#d97706]',
+    assessmentBg: 'bg-[#f7f0e8]/60',
+    assessmentBorder: 'border-[#e8d8c8]',
+    assessmentBar: 'border-[#78350f]'
+  },
+  sunset: {
+    id: 'sunset',
+    name: 'Golden Horizon',
+    tagline: 'Creative & Energizing',
+    bestFor: 'Creative Arts, Music & afternoon inspiration',
+    category: 'Warm Light',
+    bgBody: 'bg-[#fff8f5]',
+    textBody: 'text-[#431407]',
+    textMuted: 'text-[#9a3412]',
+    cardBg: 'bg-white',
+    cardBorder: 'border-[#fed7aa]',
+    inputBg: 'bg-[#ffedd5]',
+    primaryBg: 'bg-[#f97316]',
+    primaryBgHover: 'hover:bg-[#ea580c]',
+    primaryText: 'text-[#ea580c]',
+    primaryLight: 'bg-[#ffedd5]',
+    accentBorder: 'border-[#fed7aa]',
+    accentRing: 'focus:ring-[#f97316]',
+    gradient: 'from-[#f97316] via-[#fb7185] to-[#e11d48]',
+    badgeBg: 'bg-[#ffedd5] text-[#ea580c]',
+    badgeBorder: 'border-[#fed7aa]',
+    bullet: 'bg-[#f97316]',
+    stepCircle: 'bg-[#ffedd5]',
+    stepText: 'text-[#ea580c]',
+    iconColor: 'text-[#fb7185]',
+    assessmentBg: 'bg-[#ffedd5]/60',
+    assessmentBorder: 'border-[#fed7aa]',
+    assessmentBar: 'border-[#f97316]'
+  },
+  vibrant: {
+    id: 'vibrant',
+    name: 'Modern Violet',
+    tagline: 'STEM & Interactive',
+    bestFor: 'Computing, Mathematics & dynamic classroom activities',
+    category: 'Modern Light',
+    bgBody: 'bg-[#faf7fc]',
+    textBody: 'text-slate-900',
+    textMuted: 'text-slate-500',
+    cardBg: 'bg-white',
+    cardBorder: 'border-violet-200/80',
+    inputBg: 'bg-violet-50/50',
+    primaryBg: 'bg-violet-600',
+    primaryBgHover: 'hover:bg-violet-700',
+    primaryText: 'text-violet-800',
+    primaryLight: 'bg-violet-100/70',
+    accentBorder: 'border-violet-200/80',
+    accentRing: 'focus:ring-violet-600',
+    gradient: 'from-violet-600 to-fuchsia-500',
+    badgeBg: 'bg-violet-100/90 text-violet-900',
+    badgeBorder: 'border-violet-300/60',
+    bullet: 'bg-violet-600',
+    stepCircle: 'bg-violet-100',
+    stepText: 'text-violet-900',
+    iconColor: 'text-violet-600',
+    assessmentBg: 'bg-violet-50/70',
+    assessmentBorder: 'border-violet-200',
+    assessmentBar: 'border-violet-500'
+  },
+  dark: {
+    id: 'dark',
+    name: 'Midnight Studio',
+    tagline: 'Deep Work & Low Light',
+    bestFor: 'Late evening lesson prep & minimum eye strain',
+    category: 'Dark Mode',
+    bgBody: 'bg-[#080a10]',
+    textBody: 'text-[#f8fafc]',
+    textMuted: 'text-[#94a3b8]',
+    cardBg: 'bg-[#111422]',
+    cardBorder: 'border-[#2a3154]',
+    inputBg: 'bg-[#080a10]',
+    primaryBg: 'bg-[#456ef4]',
+    primaryBgHover: 'hover:bg-[#3a5ed8]',
+    primaryText: 'text-[#00c0f3]',
+    primaryLight: 'bg-[#111422]',
+    accentBorder: 'border-[#1e243d]',
+    accentRing: 'focus:ring-[#456ef4]',
+    gradient: 'from-[#456ef4] to-[#00c0f3]',
+    badgeBg: 'bg-[#456ef4]/10 text-[#00c0f3]',
+    badgeBorder: 'border-[#456ef4]/20',
+    bullet: 'bg-[#00c0f3]',
+    stepCircle: 'bg-[#111422]',
+    stepText: 'text-[#00c0f3]',
+    iconColor: 'text-[#00c0f3]',
+    assessmentBg: 'bg-[#111422]/50',
+    assessmentBorder: 'border-[#1e243d]',
+    assessmentBar: 'border-[#456ef4]'
+  },
+  ocean: {
+    id: 'ocean',
+    name: 'Deep Atlantic',
+    tagline: 'Maritime Focus',
+    bestFor: 'Deep concentration & science curriculum design',
+    category: 'Dark Mode',
+    bgBody: 'bg-[#07131e]',
+    textBody: 'text-[#f0f9ff]',
+    textMuted: 'text-[#7dd3fc]',
+    cardBg: 'bg-[#0d2137]',
+    cardBorder: 'border-[#1a3a5c]',
+    inputBg: 'bg-[#07131e]',
+    primaryBg: 'bg-[#0077b6]',
+    primaryBgHover: 'hover:bg-[#023e8a]',
+    primaryText: 'text-[#00f5d4]',
+    primaryLight: 'bg-[#0d2137]',
+    accentBorder: 'border-[#1a3a5c]',
+    accentRing: 'focus:ring-[#00b4d8]',
+    gradient: 'from-[#00f5d4] via-[#00b4d8] to-[#0077b6]',
+    badgeBg: 'bg-[#00b4d8]/15 text-[#00f5d4]',
+    badgeBorder: 'border-[#00b4d8]/30',
+    bullet: 'bg-[#00f5d4]',
+    stepCircle: 'bg-[#0d2137]',
+    stepText: 'text-[#00f5d4]',
+    iconColor: 'text-[#00f5d4]',
+    assessmentBg: 'bg-[#0d2137]/60',
+    assessmentBorder: 'border-[#1a3a5c]',
+    assessmentBar: 'border-[#00b4d8]'
+  },
+  emerald: {
+    id: 'emerald',
+    name: 'Forest Canopy',
+    tagline: 'Botanical Night',
+    bestFor: 'Integrated Science & natural low-light immersion',
+    category: 'Dark Mode',
+    bgBody: 'bg-[#06140e]',
+    textBody: 'text-[#ecfdf5]',
+    textMuted: 'text-[#6ee7b7]',
+    cardBg: 'bg-[#0c291d]',
+    cardBorder: 'border-[#134e3a]',
+    inputBg: 'bg-[#06140e]',
+    primaryBg: 'bg-[#10b981]',
+    primaryBgHover: 'hover:bg-[#059669]',
+    primaryText: 'text-[#34d399]',
+    primaryLight: 'bg-[#0c291d]',
+    accentBorder: 'border-[#134e3a]',
+    accentRing: 'focus:ring-[#10b981]',
+    gradient: 'from-[#10b981] to-[#059669]',
+    badgeBg: 'bg-[#10b981]/15 text-[#34d399]',
+    badgeBorder: 'border-[#10b981]/30',
+    bullet: 'bg-[#34d399]',
+    stepCircle: 'bg-[#0c291d]',
+    stepText: 'text-[#34d399]',
+    iconColor: 'text-[#34d399]',
+    assessmentBg: 'bg-[#0c291d]/60',
+    assessmentBorder: 'border-[#134e3a]',
+    assessmentBar: 'border-[#10b981]'
+  },
+  neon: {
+    id: 'neon',
+    name: 'Cyber Matrix',
+    tagline: 'High-Contrast Synth',
+    bestFor: 'Coding, Robotics & high-energy digital classrooms',
+    category: 'Dark Mode',
+    bgBody: 'bg-[#0b0813]',
+    textBody: 'text-[#f5f3ff]',
+    textMuted: 'text-[#a78bfa]',
+    cardBg: 'bg-[#1e1533]',
+    cardBorder: 'border-[#3b2766]',
+    inputBg: 'bg-[#0b0813]',
+    primaryBg: 'bg-[#ec4899]',
+    primaryBgHover: 'hover:bg-[#db2777]',
+    primaryText: 'text-[#06b6d4]',
+    primaryLight: 'bg-[#1e1533]',
+    accentBorder: 'border-[#3b2766]',
+    accentRing: 'focus:ring-[#ec4899]',
+    gradient: 'from-[#ec4899] via-[#8b5cf6] to-[#06b6d4]',
+    badgeBg: 'bg-[#ec4899]/15 text-[#06b6d4]',
+    badgeBorder: 'border-[#ec4899]/30',
+    bullet: 'bg-[#06b6d4]',
+    stepCircle: 'bg-[#1e1533]',
+    stepText: 'text-[#06b6d4]',
+    iconColor: 'text-[#ec4899]',
+    assessmentBg: 'bg-[#1e1533]/60',
+    assessmentBorder: 'border-[#3b2766]',
+    assessmentBar: 'border-[#ec4899]'
+  }
+};
+
+export const DARK_THEME_IDS = ['dark', 'neon', 'emerald', 'ocean'];
+export const isDarkTheme = (themeId: string | undefined | null) => !!themeId && DARK_THEME_IDS.includes(themeId);
