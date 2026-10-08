@@ -2609,24 +2609,8 @@ const App: React.FC = () => {
               </button>
             </div>
 
-            {/* Right: Actions Toolbar (Headteacher Portal Direct Trigger, Search, Quick Theme Switcher, Notifications, User Profile) */}
+            {/* Right: Actions Toolbar (Search, Quick Theme Switcher, Notifications, User Profile) */}
             <div className="flex items-center gap-2 shrink-0">
-
-              {/* Direct Access to Headteacher & School Admin Portal — ONLY FOR VERIFIED HEADTEACHERS */}
-              {isHeadteacherUser && (
-                <button 
-                  onClick={() => setShowSchoolAdminPortal(true)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer ${
-                    isDarkTheme(currentTheme.id)
-                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
-                  }`}
-                  title="Open Headteacher Portal"
-                >
-                  <Shield size={14} className="text-indigo-500 shrink-0" />
-                  <span className="hidden sm:inline">Headteacher Portal</span>
-                </button>
-              )}
               
               {/* Search Curriculum Button - Triggers Google Cloud Vertex AI Search Engine Widget */}
               <button 

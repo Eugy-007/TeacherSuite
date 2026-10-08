@@ -7,7 +7,7 @@ import {
   Sparkles, ZoomIn, ZoomOut, Palette, ChevronDown, FileText, Download,
   File, Share2, Edit3, Check, X, Type, GripVertical, Undo2, Redo2, Wand2, Copy, CheckSquare, Square,
   ArrowRight, Calendar, Layers, Image as ImageIcon, SlidersHorizontal, Bookmark, ChevronRight, GraduationCap, FlaskConical, Plus, CheckCircle2,
-  MoreVertical
+  MoreVertical, Loader2
 } from 'lucide-react';
 import { BouncingDots } from './ui/bouncing-dots';
 import { ThemeColors, isDarkTheme, themes } from '../themes';
@@ -21,6 +21,12 @@ import { doc, setDoc, getDoc, deleteDoc, deleteField, collection, query, where, 
 import { createNotification } from '../services/notificationService';
 import { ChalkboardNotesModal } from './ChalkboardNotesModal';
 import { NACCA_SUBJECT_GROUPS } from '../data/naccaCurriculum';
+import { 
+  normalizeGESClassName, 
+  detectProbableSubject, 
+  matchCurriculumAlignment, 
+  OFFICIAL_GES_CLASSES 
+} from '../services/curriculumMatcher';
 
 interface LessonDisplayProps {
   plan: LessonPlan | null;
@@ -2650,18 +2656,68 @@ export const LessonDisplay: React.FC<LessonDisplayProps> = ({
   }
 
   if (!plan) {
+    const isMac = typeof window !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
+
+    const [classSizeVal, setClassSizeVal] = useState('40');
+    const [termVal, setTermVal] = useState('Term 1');
+    const [weekVal, setWeekVal] = useState('Week 5');
+    const [showContextEditor, setShowContextEditor] = useState(false);
+    const [showCustomDuration, setShowCustomDuration] = useState(false);
+    const [showCustomStandardInput, setShowCustomStandardInput] = useState(false);
+
+    // Load saved preferences on mount
+    useEffect(() => {
+      try {
+        const savedSubj = localStorage.getItem('ts_last_subject');
+        const savedGrd = localStorage.getItem('ts_last_grade');
+        if (savedSubj && setSubject && (!subject || subject === 'Science')) {
+          setSubject(savedSubj);
+        }
+        if (savedGrd && setGrade && (!grade || grade === '4th Grade')) {
+          setGrade(normalizeGESClassName(savedGrd));
+        }
+      } catch (e) {}
+    }, []);
+
+    // Subject mismatch detection
+    const probableSubject = useMemo(() => detectProbableSubject(topic), [topic]);
+    const showSubjectMismatch = Boolean(
+      probableSubject &&
+      !subject.toLowerCase().includes(probableSubject.toLowerCase()) &&
+      !(probableSubject === 'Science' && subject.toLowerCase().includes('sci')) &&
+      !(probableSubject === 'Mathematics' && subject.toLowerCase().includes('math')) &&
+      !(probableSubject === 'Computing' && (subject.toLowerCase().includes('comp') || subject.toLowerCase().includes('ict'))) &&
+      !(probableSubject === 'English Language' && subject.toLowerCase().includes('eng')) &&
+      !(probableSubject === 'Social Studies' && (subject.toLowerCase().includes('soc') || subject.toLowerCase().includes('hist'))) &&
+      !(probableSubject === 'Religious and Moral Education (RME)' && subject.toLowerCase().includes('rme')) &&
+      !(probableSubject === 'Creative Arts and Design' && (subject.toLowerCase().includes('art') || subject.toLowerCase().includes('creat')))
+    );
+
+    // Curriculum Alignment match
+    const matchedCurriculum = useMemo(() => {
+      return matchCurriculumAlignment(topic, subject, grade);
+    }, [topic, subject, grade]);
+
+    // Active standard
+    const activeStandard = standard && standard !== 'NaCCA GES Curriculum' ? standard : matchedCurriculum.indicator;
+
     const handleBuildLesson = () => {
       if (!topic.trim()) {
         showError('Please enter a lesson topic to generate a plan.');
         return;
       }
+      try {
+        localStorage.setItem('ts_last_subject', subject);
+        localStorage.setItem('ts_last_grade', normalizeGESClassName(grade));
+      } catch (e) {}
+
       if (onSubmit) {
         onSubmit({
           topic,
-          grade,
+          grade: normalizeGESClassName(grade),
           subject,
           duration,
-          standard,
+          standard: activeStandard,
           diffProfile,
           assessmentFocus,
           isNaccaStandard: true,
@@ -2670,23 +2726,45 @@ export const LessonDisplay: React.FC<LessonDisplayProps> = ({
       }
     };
 
-    const currentSubjectKey = subject.toLowerCase().includes('math') ? 'Mathematics' :
-      subject.toLowerCase().includes('sci') ? 'Science' :
-      subject.toLowerCase().includes('eng') || subject.toLowerCase().includes('lit') ? 'English' :
-      subject.toLowerCase().includes('soc') || subject.toLowerCase().includes('hist') ? 'Social Studies' :
-      subject.toLowerCase().includes('comp') || subject.toLowerCase().includes('ict') ? 'Computing' :
-      subject.toLowerCase().includes('rme') || subject.toLowerCase().includes('relig') ? 'RME' :
-      subject.toLowerCase().includes('art') || subject.toLowerCase().includes('design') ? 'Creative Arts' :
-      subject.toLowerCase().includes('owop') || subject.toLowerCase().includes('world') ? 'Our World Our People' :
-      subject.toLowerCase().includes('ghana') || subject.toLowerCase().includes('twi') || subject.toLowerCase().includes('ga') || subject.toLowerCase().includes('fante') ? 'Ghanaian Language' :
-      subject.toLowerCase().includes('phys') || subject.toLowerCase().includes('pe') ? 'Physical Education' :
-      subject.toLowerCase().includes('career') || subject.toLowerCase().includes('tech') ? 'Career Technology' : 'Science';
+    const handleSelectSubject = (s: string) => {
+      if (setSubject) setSubject(s);
+      try { localStorage.setItem('ts_last_subject', s); } catch (e) {}
+    };
 
-    const recentDrafts = savedHistory ? savedHistory.filter(h => h.type === 'lesson').slice(0, 3) : [];
+    const handleSelectGrade = (g: string) => {
+      const norm = normalizeGESClassName(g);
+      if (setGrade) setGrade(norm);
+      try { localStorage.setItem('ts_last_grade', norm); } catch (e) {}
+    };
+
+    // Filter recent plans for the list
+    const recentPlansList = useMemo(() => {
+      if (!savedHistory || savedHistory.length === 0) return [];
+      return savedHistory.filter(h => h.type === 'lesson' || !h.type).slice(0, 5);
+    }, [savedHistory]);
+
+    const handleReuseRecent = (item: any) => {
+      if (setTopic && item.topic) setTopic(item.topic);
+      if (setSubject && item.subject) handleSelectSubject(item.subject);
+      if (setGrade && item.grade) handleSelectGrade(item.grade);
+      showSuccess(`Loaded "${item.topic}" into lesson form.`);
+    };
+
+    const handleDuplicateForAnotherClass = (item: any) => {
+      if (setTopic && item.topic) setTopic(item.topic);
+      if (setSubject && item.subject) handleSelectSubject(item.subject);
+      const currentNorm = normalizeGESClassName(item.grade);
+      const currentIdx = OFFICIAL_GES_CLASSES.indexOf(currentNorm);
+      const nextClass = currentIdx >= 0 && currentIdx < OFFICIAL_GES_CLASSES.length - 1
+        ? OFFICIAL_GES_CLASSES[currentIdx + 1]
+        : 'Basic 5';
+      handleSelectGrade(nextClass);
+      showSuccess(`Duplicating "${item.topic}" for ${nextClass}.`);
+    };
 
     return (
       <div 
-        className={`flex-1 overflow-y-auto ${theme.bgBody} h-full w-full custom-scrollbar flex flex-col items-center p-4 sm:p-6 lg:p-8`}
+        className={`flex-1 overflow-y-auto ${theme.bgBody} h-full w-full custom-scrollbar p-4 sm:p-6 lg:p-8 pt-4 sm:pt-6`}
         onKeyDown={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
             e.preventDefault();
@@ -2694,10 +2772,10 @@ export const LessonDisplay: React.FC<LessonDisplayProps> = ({
           }
         }}
       >
-        <div className="w-full max-w-2xl animate-fade-in space-y-6 my-auto py-6">
+        <div className="max-w-7xl mx-auto space-y-5 animate-fade-in">
           
           {/* Header */}
-          <div className="space-y-1.5 text-left">
+          <div className="space-y-1 text-left">
             <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight ${theme.textBody}`}>
               New Lesson Plan
             </h1>
@@ -2706,188 +2784,471 @@ export const LessonDisplay: React.FC<LessonDisplayProps> = ({
             </p>
           </div>
 
-          {/* Centered Form Card */}
-          <div className={`rounded-2xl border p-5 sm:p-7 shadow-sm space-y-5 ${theme.cardBg} ${theme.cardBorder}`}>
+          {/* Main 2-Column Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
-            {/* 1. Lesson Topic */}
-            <div className="space-y-1.5">
-              <label className={`text-xs font-semibold block ${theme.textBody}`}>
-                Lesson Topic
-              </label>
-              <input
-                type="text"
-                value={topic}
-                onChange={(e) => setTopic && setTopic(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleBuildLesson();
-                }}
-                placeholder="e.g., Living and Non-Living Things"
-                className={`w-full px-4 py-3 rounded-xl text-sm border outline-none transition-all ${theme.inputBg} ${theme.cardBorder} ${theme.textBody} placeholder:opacity-50 ${theme.accentRing}`}
-                autoFocus
-              />
-            </div>
-
-            {/* 2. Subject & Class Level (2-column select) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* LEFT COLUMN: Lesson Plan Creation Form (~58% / 7 cols) */}
+            <div className={`lg:col-span-7 rounded-lg border p-5 sm:p-6 space-y-5 ${
+              isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#D0D5DD]'
+            }`}>
+              
+              {/* 1. Lesson Topic */}
               <div className="space-y-1.5">
-                <label className={`text-xs font-semibold block ${theme.textBody}`}>
-                  Subject
-                </label>
-                <select
-                  value={subject}
-                  onChange={(e) => setSubject && setSubject(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none cursor-pointer ${theme.inputBg} ${theme.cardBorder} ${theme.textBody} ${theme.accentRing}`}
-                >
-                  {subject && !NACCA_SUBJECT_GROUPS.some(g => g.subjects.includes(subject)) && (
-                    <option value={subject}>{subject}</option>
-                  )}
-                  {NACCA_SUBJECT_GROUPS.map(grp => (
-                    <optgroup key={grp.group} label={`── ${grp.group} ──`}>
-                      {grp.subjects.map(s => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className={`text-xs font-semibold block ${theme.textBody}`}>
-                  Class Level
-                </label>
-                <select
-                  value={grade}
-                  onChange={(e) => setGrade && setGrade(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none cursor-pointer ${theme.inputBg} ${theme.cardBorder} ${theme.textBody} ${theme.accentRing}`}
-                >
-                  <option value="Kindergarten 1">Kindergarten 1 (KG 1)</option>
-                  <option value="Kindergarten 2">Kindergarten 2 (KG 2)</option>
-                  <option value="1st Grade">Basic 1 (Class 1)</option>
-                  <option value="2nd Grade">Basic 2 (Class 2)</option>
-                  <option value="3rd Grade">Basic 3 (Class 3)</option>
-                  <option value="4th Grade">Basic 4 (Class 4)</option>
-                  <option value="5th Grade">Basic 5 (Class 5)</option>
-                  <option value="6th Grade">Basic 6 (Class 6)</option>
-                  <option value="7th Grade">Basic 7 (JHS 1)</option>
-                  <option value="8th Grade">Basic 8 (JHS 2)</option>
-                  <option value="9th Grade">Basic 9 (JHS 3)</option>
-                  <option value="10th Grade">SHS 1 / Form 1</option>
-                  <option value="11th Grade">SHS 2 / Form 2</option>
-                  <option value="12th Grade">SHS 3 / Form 3</option>
-                </select>
-              </div>
-            </div>
-
-            {/* 3. Duration & Pedagogical Focus (2-column select) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className={`text-xs font-semibold block ${theme.textBody}`}>
-                  Duration
-                </label>
-                <select
-                  value={duration}
-                  onChange={(e) => setDuration && setDuration(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none cursor-pointer ${theme.inputBg} ${theme.cardBorder} ${theme.textBody} ${theme.accentRing}`}
-                >
-                  <option value="30 mins">30 mins (Quick Review)</option>
-                  <option value="45 mins">45 mins (Single Period)</option>
-                  <option value="60 mins">60 mins (Standard)</option>
-                  <option value="90 mins">90 mins (Double Period)</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className={`text-xs font-semibold block ${theme.textBody}`}>
-                  Pedagogical Focus
-                </label>
-                <select
-                  value={diffProfile}
-                  onChange={(e) => setDiffProfile && setDiffProfile(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none cursor-pointer ${theme.inputBg} ${theme.cardBorder} ${theme.textBody} ${theme.accentRing}`}
-                >
-                  <option value="Standard Mixed Ability">Standard (Mixed Ability)</option>
-                  <option value="Remedial & Visual Scaffolding">Remedial Support & Scaffolding</option>
-                  <option value="Gifted & Extension Tasks">Extension & Advanced Tasks</option>
-                  <option value="Practical Activity & Fieldwork">Hands-on & Practical Activity</option>
-                </select>
-              </div>
-            </div>
-
-            {/* 4. Primary CTA */}
-            <div>
-              <button
-                type="button"
-                onClick={handleBuildLesson}
-                className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-semibold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-              >
-                <span>Generate Lesson Plan</span>
-                <span className="hidden sm:inline text-xs opacity-75 font-mono">⌘↵</span>
-              </button>
-            </div>
-
-          </div>
-
-          {/* Clean, Collapsed Advanced Options Toggle Below Form */}
-          <div className="px-1">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedSetup(!showAdvancedSetup)}
-              className={`text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <ChevronDown size={13} className={`transition-transform duration-200 ${showAdvancedSetup ? 'rotate-180' : ''}`} />
-              <span>Advanced Options</span>
-              {standard && !showAdvancedSetup && (
-                <span className="text-[11px] text-indigo-600 dark:text-indigo-400 truncate max-w-[200px]">
-                  ({standard.split(':')[0]})
-                </span>
-              )}
-            </button>
-
-            {showAdvancedSetup && (
-              <div className={`mt-2.5 p-4 rounded-xl border space-y-2 ${theme.cardBg} ${theme.cardBorder} animate-in fade-in`}>
-                <label className={`text-xs font-semibold block ${theme.textBody}`}>
-                  NaCCA Indicator Code (Optional)
+                <label className={`text-xs font-semibold block ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                  Lesson Topic
                 </label>
                 <input
                   type="text"
-                  value={standard}
-                  onChange={(e) => setStandard && setStandard(e.target.value)}
-                  placeholder="e.g. B4.1.1.1.1: Group materials into living and non-living"
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none transition-all ${theme.inputBg} ${theme.cardBorder} ${theme.textBody} ${theme.accentRing}`}
+                  value={topic}
+                  onChange={(e) => setTopic && setTopic(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleBuildLesson();
+                  }}
+                  placeholder="e.g., Living and Non-Living Things"
+                  className={`w-full px-3.5 py-2.5 rounded-lg text-sm border outline-none transition-all ${
+                    isDark 
+                      ? 'bg-slate-950 border-slate-600 text-slate-100 placeholder:text-slate-500' 
+                      : 'bg-white border-[#D0D5DD] text-slate-900 placeholder:text-slate-400'
+                  } focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20`}
+                  autoFocus
                 />
-                <p className="text-[11px] text-slate-500">
-                  Custom indicator override for official syllabus alignment. Leave blank to auto-generate from the curriculum.
-                </p>
               </div>
-            )}
-          </div>
 
-          {/* Recent Drafts Minimal Strip */}
-          {recentDrafts.length > 0 && (
-            <div className={`flex items-center gap-2 text-xs font-medium px-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-              <span className="font-semibold">Recent:</span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {recentDrafts.map((item) => (
+              {/* Subject Mismatch Smart Cue */}
+              {showSubjectMismatch && (
+                <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 flex items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200 animate-in fade-in">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Sparkles size={15} className="text-amber-600 shrink-0" />
+                    <span className="truncate">This topic looks like <strong>{probableSubject}</strong>.</span>
+                  </div>
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => onOpenHistoryEntry && onOpenHistoryEntry(item)}
-                    className={`text-xs px-2.5 py-1 rounded-md border font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    onClick={() => handleSelectSubject(probableSubject!)}
+                    className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-semibold text-xs shrink-0 cursor-pointer transition-colors shadow-2xs"
+                  >
+                    Change to {probableSubject}
+                  </button>
+                </div>
+              )}
+
+              {/* 2. Subject & Class Level (2 Columns) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className={`text-xs font-semibold block ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      Subject
+                    </label>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">Pre-filled</span>
+                  </div>
+                  <select
+                    value={subject}
+                    onChange={(e) => handleSelectSubject(e.target.value)}
+                    className={`w-full px-3 py-2 rounded-lg text-xs font-medium border outline-none cursor-pointer ${
                       isDark 
-                        ? 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white' 
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                        ? 'bg-slate-950 border-slate-600 text-slate-100' 
+                        : 'bg-white border-[#D0D5DD] text-slate-900'
+                    } focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20`}
+                  >
+                    {subject && !NACCA_SUBJECT_GROUPS.some(g => g.subjects.includes(subject)) && (
+                      <option value={subject}>{subject}</option>
+                    )}
+                    {NACCA_SUBJECT_GROUPS.map(grp => (
+                      <optgroup key={grp.group} label={`── ${grp.group} ──`}>
+                        {grp.subjects.map(s => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className={`text-xs font-semibold block ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      Class Level
+                    </label>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">Official GES</span>
+                  </div>
+                  <select
+                    value={normalizeGESClassName(grade)}
+                    onChange={(e) => handleSelectGrade(e.target.value)}
+                    className={`w-full px-3 py-2 rounded-lg text-xs font-medium border outline-none cursor-pointer ${
+                      isDark 
+                        ? 'bg-slate-950 border-slate-600 text-slate-100' 
+                        : 'bg-white border-[#D0D5DD] text-slate-900'
+                    } focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20`}
+                  >
+                    {OFFICIAL_GES_CLASSES.map(cls => (
+                      <option key={cls} value={cls}>{cls}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* 3. Duration Segmented Control */}
+              <div className="space-y-1.5">
+                <label className={`text-xs font-semibold block ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                  Duration
+                </label>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {['30 mins', '40 mins', '60 mins', '90 mins'].map(d => {
+                    const isSelected = duration === d;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => {
+                          setShowCustomDuration(false);
+                          if (setDuration) setDuration(d);
+                        }}
+                        className={`py-2 px-1.5 text-xs font-semibold rounded-lg border transition-all text-center cursor-pointer ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                            : isDark
+                              ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                              : 'border-[#D0D5DD] bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        {d}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setShowCustomDuration(!showCustomDuration)}
+                    className={`py-2 px-1.5 text-xs font-semibold rounded-lg border transition-all text-center cursor-pointer ${
+                      showCustomDuration || !['30 mins', '40 mins', '60 mins', '90 mins'].includes(duration)
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                        : isDark
+                          ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                          : 'border-[#D0D5DD] bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <Clock size={11} className={isDark ? 'text-slate-400' : 'text-slate-500'} />
-                    <span className="max-w-[150px] truncate">{item.topic || 'Untitled'}</span>
-                    <span className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>({item.grade})</span>
+                    Custom
                   </button>
-                ))}
+                </div>
+                {showCustomDuration && (
+                  <div className="pt-1.5 flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="e.g. 50 mins, 70 mins"
+                      value={duration}
+                      onChange={(e) => setDuration && setDuration(e.target.value)}
+                      className={`w-full px-3 py-1.5 rounded-lg border text-xs outline-none ${
+                        isDark 
+                          ? 'bg-slate-950 border-slate-600 text-white' 
+                          : 'bg-white border-[#D0D5DD] text-slate-900'
+                      } focus:border-indigo-600`}
+                    />
+                  </div>
+                )}
               </div>
+
+              {/* 4. Teaching Approach */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className={`text-xs font-semibold block ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                    Teaching approach
+                  </label>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Differentiation
+                  </span>
+                </div>
+                <select
+                  value={diffProfile}
+                  onChange={(e) => setDiffProfile && setDiffProfile(e.target.value)}
+                  className={`w-full px-3 py-2 rounded-lg text-xs font-medium border outline-none cursor-pointer ${
+                    isDark 
+                      ? 'bg-slate-950 border-slate-600 text-slate-100' 
+                      : 'bg-white border-[#D0D5DD] text-slate-900'
+                  } focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20`}
+                >
+                  <option value="Standard Mixed Ability">Mixed ability (Standard) — Balanced whole-class pacing</option>
+                  <option value="Remedial & Visual Scaffolding">Scaffolded support — Step-by-step guidance & visual aids</option>
+                  <option value="Gifted & Extension Tasks">Extension & Challenge — In-depth inquiry for advanced learners</option>
+                  <option value="Practical Activity & Fieldwork">Hands-on & Practical — Real-world experiments & fieldwork</option>
+                </select>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+                  Tailors learner activities, core competencies, and differentiated evaluation tasks.
+                </p>
+              </div>
+
+              {/* 5. Class Context Line */}
+              <div className={`p-3 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs ${
+                isDark ? 'bg-slate-950/60 border-slate-700' : 'bg-slate-50/80 border-[#D0D5DD]'
+              }`}>
+                <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-medium min-w-0">
+                  <GraduationCap size={15} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span className="truncate">
+                    <strong>{normalizeGESClassName(grade)}</strong> · {classSizeVal} learners · {termVal}, {weekVal}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowContextEditor(!showContextEditor)}
+                  className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0 text-left sm:text-right cursor-pointer"
+                >
+                  {showContextEditor ? 'Done' : 'Change details'}
+                </button>
+              </div>
+
+              {/* Expandable Context Editor */}
+              {showContextEditor && (
+                <div className={`p-3.5 rounded-lg border grid grid-cols-1 sm:grid-cols-3 gap-3 animate-in fade-in ${
+                  isDark ? 'bg-slate-950 border-slate-700' : 'bg-slate-50 border-[#D0D5DD]'
+                }`}>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block">Class Size</label>
+                    <input
+                      type="number"
+                      value={classSizeVal}
+                      onChange={(e) => setClassSizeVal(e.target.value)}
+                      className={`w-full px-2.5 py-1.5 rounded-md border text-xs outline-none ${
+                        isDark ? 'bg-slate-900 border-slate-600 text-white' : 'bg-white border-[#D0D5DD] text-slate-900'
+                      }`}
+                      placeholder="40"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block">Term</label>
+                    <select
+                      value={termVal}
+                      onChange={(e) => setTermVal(e.target.value)}
+                      className={`w-full px-2.5 py-1.5 rounded-md border text-xs outline-none ${
+                        isDark ? 'bg-slate-900 border-slate-600 text-white' : 'bg-white border-[#D0D5DD] text-slate-900'
+                      }`}
+                    >
+                      <option value="Term 1">Term 1</option>
+                      <option value="Term 2">Term 2</option>
+                      <option value="Term 3">Term 3</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block">Week</label>
+                    <select
+                      value={weekVal}
+                      onChange={(e) => setWeekVal(e.target.value)}
+                      className={`w-full px-2.5 py-1.5 rounded-md border text-xs outline-none ${
+                        isDark ? 'bg-slate-900 border-slate-600 text-white' : 'bg-white border-[#D0D5DD] text-slate-900'
+                      }`}
+                    >
+                      {[1,2,3,4,5,6,7,8,9,10,11,12].map(w => (
+                        <option key={w} value={`Week ${w}`}>Week {w}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* 6. Action Row: Button aligned to form */}
+              <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-150 dark:border-slate-800">
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  Press <kbd className="px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-[11px] font-mono">{isMac ? '⌘ + Enter' : 'Ctrl + Enter'}</kbd> to generate
+                </span>
+
+                <button
+                  type="button"
+                  disabled={isLoading || !topic.trim()}
+                  onClick={handleBuildLesson}
+                  className="h-10 px-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer shadow-none active:scale-98"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 size={15} className="animate-spin text-white" />
+                      <span>Generating plan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={15} />
+                      <span>Generate Lesson Plan</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
             </div>
-          )}
+
+            {/* RIGHT COLUMN: Curriculum Alignment Inspector + Recent Lessons (~42% / 5 cols) */}
+            <div className="lg:col-span-5 flex flex-col gap-5">
+              
+              {/* CARD 1: Curriculum Alignment */}
+              <div className={`rounded-lg border p-5 space-y-4 ${
+                isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#D0D5DD]'
+              }`}>
+                <div className="flex items-center justify-between pb-3 border-b border-slate-150 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <BookOpen size={16} className="text-indigo-600 dark:text-indigo-400" />
+                    <h3 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      Curriculum alignment
+                    </h3>
+                  </div>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    NaCCA Aligned
+                  </span>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  {/* Matched Strand */}
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Strand</span>
+                    <p className={`font-semibold mt-0.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      {matchedCurriculum.strand}
+                    </p>
+                  </div>
+
+                  {/* Matched Sub-strand */}
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Sub-Strand</span>
+                    <p className={`font-semibold mt-0.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      {matchedCurriculum.subStrand}
+                    </p>
+                  </div>
+
+                  {/* Matched Content Standard */}
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Content Standard</span>
+                    <p className={`font-semibold mt-0.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      {matchedCurriculum.contentStandard}
+                    </p>
+                  </div>
+
+                  {/* Indicator & Custom Override */}
+                  <div className="pt-2 border-t border-slate-150 dark:border-slate-800">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Indicator Code</span>
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomStandardInput(!showCustomStandardInput)}
+                        className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      >
+                        {showCustomStandardInput ? 'Use auto-matched' : 'Change standard'}
+                      </button>
+                    </div>
+
+                    {showCustomStandardInput ? (
+                      <div className="space-y-1.5 pt-1">
+                        <input
+                          type="text"
+                          value={standard}
+                          onChange={(e) => setStandard && setStandard(e.target.value)}
+                          placeholder="e.g. B4.1.1.1.1: Group materials into living and non-living"
+                          className={`w-full px-3 py-1.5 rounded-lg border text-xs outline-none ${
+                            isDark ? 'bg-slate-950 border-slate-600 text-white' : 'bg-white border-[#D0D5DD] text-slate-900'
+                          } focus:border-indigo-600`}
+                        />
+                        <p className="text-[10px] text-slate-400">
+                          Custom indicator override. Type your target standard code or leave empty to use auto-match.
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="font-mono text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50/60 dark:bg-indigo-950/40 p-2 rounded border border-indigo-100 dark:border-indigo-900 leading-snug">
+                        {standard && standard !== 'NaCCA GES Curriculum' ? standard : matchedCurriculum.indicator}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* CARD 2: Recent Lesson Plans */}
+              <div className={`rounded-lg border p-5 space-y-4 ${
+                isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-[#D0D5DD]'
+              }`}>
+                <div className="flex items-center justify-between pb-3 border-b border-slate-150 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <Clock size={16} className="text-slate-400" />
+                    <h3 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      Recent lessons
+                    </h3>
+                  </div>
+                  <span className="text-xs text-slate-400 font-medium">
+                    {recentPlansList.length} saved
+                  </span>
+                </div>
+
+                {recentPlansList.length === 0 ? (
+                  <p className="text-xs text-slate-400 italic py-2">
+                    No previous lessons saved yet. Plans you generate will appear here for fast reuse.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {recentPlansList.map((item) => {
+                      const dateStr = item.createdAt 
+                        ? new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                        : item.date || 'Recent';
+                      
+                      return (
+                        <div
+                          key={item.id}
+                          className={`p-3 rounded-lg border transition-all space-y-2 ${
+                            isDark 
+                              ? 'bg-slate-950/60 border-slate-800 hover:border-slate-700' 
+                              : 'bg-slate-50/70 border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          {/* Title wrapping to 2 lines */}
+                          <h4 className={`text-xs sm:text-[13px] font-bold line-clamp-2 leading-snug ${
+                            isDark ? 'text-slate-100' : 'text-slate-900'
+                          }`}>
+                            {item.topic || 'Untitled Lesson'}
+                          </h4>
+
+                          {/* Meta: Subject, Class, Date */}
+                          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 dark:text-slate-400">
+                            <span className={`px-2 py-0.5 rounded font-medium border ${
+                              isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-white border-slate-200 text-slate-700'
+                            }`}>
+                              {item.subject || 'Science'}
+                            </span>
+                            <span>·</span>
+                            <span className="font-semibold text-slate-700 dark:text-slate-300">
+                              {normalizeGESClassName(item.grade)}
+                            </span>
+                            <span>·</span>
+                            <span>{dateStr}</span>
+                          </div>
+
+                          {/* Actions: Reuse, Open, Duplicate */}
+                          <div className="pt-2 border-t border-slate-150 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleReuseRecent(item)}
+                                className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                                title="Load this topic into the form"
+                              >
+                                Reuse
+                              </button>
+                              <span className="text-slate-300 dark:text-slate-700">|</span>
+                              <button
+                                type="button"
+                                onClick={() => onOpenHistoryEntry && onOpenHistoryEntry(item)}
+                                className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium cursor-pointer"
+                                title="Open this lesson plan"
+                              >
+                                Open
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDuplicateForAnotherClass(item)}
+                              className="text-[11px] font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 cursor-pointer transition-colors"
+                              title="Copy this lesson for another class level"
+                            >
+                              <Copy size={11} />
+                              <span>Duplicate</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+            </div>
+
+          </div>
 
         </div>
       </div>
