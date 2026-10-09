@@ -1,197 +1,434 @@
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableRow, TableCell, WidthType } from 'docx';
+import { 
+  Document, 
+  Packer, 
+  Paragraph, 
+  TextRun, 
+  HeadingLevel, 
+  AlignmentType, 
+  Table, 
+  TableRow, 
+  TableCell, 
+  WidthType,
+  BorderStyle,
+  PageBorderDisplay,
+  PageBorderOffsetFrom,
+  VerticalAlign
+} from 'docx';
 import FileSaver from 'file-saver';
 import { ExamPaper, ChalkboardNotes } from '../types';
+import { normalizeGESClassName } from '../services/curriculumMatcher';
 
-export const exportExamToDocx = async (exam: ExamPaper, isMarkingScheme: boolean = false) => {
+export interface ExportExamDocxOptions {
+  columnLayout?: '2-col' | '1-col';
+  showSchoolHeader?: boolean;
+  activeSet?: 'Set A' | 'Set B';
+}
+
+export const exportExamToDocx = async (
+  exam: ExamPaper, 
+  isMarkingScheme: boolean = false,
+  options: ExportExamDocxOptions = {}
+) => {
   const children: any[] = [];
+  const columnLayout = options.columnLayout || '2-col';
+  const showSchoolHeader = options.showSchoolHeader !== false;
+  const activeSet = options.activeSet || exam.setName || 'Set A';
 
-  // Header Title
+  // 1. Header Table (matching screen: Left School Logo, Center Blue Box, Right Time)
+  if (showSchoolHeader) {
+    const headerTable = new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: {
+        top: { style: BorderStyle.NONE },
+        bottom: { style: BorderStyle.NONE },
+        left: { style: BorderStyle.NONE },
+        right: { style: BorderStyle.NONE },
+        insideHorizontal: { style: BorderStyle.NONE },
+        insideVertical: { style: BorderStyle.NONE },
+      },
+      rows: [
+        new TableRow({
+          children: [
+            // Left: School Logo Box
+            new TableCell({
+              width: { size: 18, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: {
+                top: { style: BorderStyle.SINGLE, size: 8, color: "000000" },
+                bottom: { style: BorderStyle.SINGLE, size: 8, color: "000000" },
+                left: { style: BorderStyle.SINGLE, size: 8, color: "000000" },
+                right: { style: BorderStyle.SINGLE, size: 8, color: "000000" },
+              },
+              margins: { top: 120, bottom: 120, left: 100, right: 100 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [
+                    new TextRun({
+                      text: "School logo",
+                      size: 18,
+                      color: "64748B",
+                      font: "Arial"
+                    })
+                  ]
+                })
+              ]
+            }),
+
+            // Center: Blue Box with School Name & Exam Details
+            new TableCell({
+              width: { size: 64, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: {
+                top: { style: BorderStyle.SINGLE, size: 16, color: "1D4ED8" },
+                bottom: { style: BorderStyle.SINGLE, size: 16, color: "1D4ED8" },
+                left: { style: BorderStyle.SINGLE, size: 16, color: "1D4ED8" },
+                right: { style: BorderStyle.SINGLE, size: 16, color: "1D4ED8" },
+              },
+              margins: { top: 100, bottom: 100, left: 150, right: 150 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { after: 40 },
+                  children: [
+                    new TextRun({
+                      text: (exam.schoolName || 'HONEYDEW SCHOOL').toUpperCase(),
+                      bold: true,
+                      size: 26,
+                      font: "Times New Roman"
+                    })
+                  ]
+                }),
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { after: 30 },
+                  children: [
+                    new TextRun({
+                      text: `${exam.examTitle.toUpperCase()} [${activeSet.toUpperCase()}] - ${exam.term?.toUpperCase() || 'TERM 1'} (${exam.academicYear || '2026/2027'})`,
+                      bold: true,
+                      underline: {},
+                      size: 20,
+                      font: "Times New Roman"
+                    })
+                  ]
+                }),
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { after: 30 },
+                  children: [
+                    new TextRun({
+                      text: `SUBJECT: ${exam.subject.toUpperCase()}`,
+                      bold: true,
+                      underline: {},
+                      size: 20,
+                      font: "Times New Roman"
+                    })
+                  ]
+                }),
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [
+                    new TextRun({
+                      text: `CLASS: ${normalizeGESClassName(exam.gradeLevel).toUpperCase()}`,
+                      bold: true,
+                      underline: {},
+                      size: 20,
+                      font: "Times New Roman"
+                    })
+                  ]
+                })
+              ]
+            }),
+
+            // Right: Time Allowed
+            new TableCell({
+              width: { size: 18, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              borders: {
+                top: { style: BorderStyle.NONE },
+                bottom: { style: BorderStyle.NONE },
+                left: { style: BorderStyle.NONE },
+                right: { style: BorderStyle.NONE },
+              },
+              margins: { left: 100, right: 60 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  children: [
+                    new TextRun({
+                      text: "TIME:",
+                      bold: true,
+                      size: 20,
+                      font: "Times New Roman"
+                    })
+                  ]
+                }),
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  children: [
+                    new TextRun({
+                      text: exam.duration || "1 hr 45 min",
+                      bold: true,
+                      size: 20,
+                      font: "Times New Roman"
+                    })
+                  ]
+                })
+              ]
+            })
+          ]
+        })
+      ]
+    });
+
+    children.push(headerTable);
+  }
+
+  // 2. Heavy horizontal rule
   children.push(
     new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [
-        new TextRun({
-          text: (exam.schoolName || 'BASIC EDUCATION SCHOOL').toUpperCase(),
-          bold: true,
-          size: 28,
-        }),
-      ],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [
-        new TextRun({
-          text: `${exam.examTitle.toUpperCase()} ${exam.setName ? `[${exam.setName.toUpperCase()}] ` : ''}- ${exam.term || 'TERM 1'} (${exam.academicYear || '2026/2027'})`,
-          bold: true,
-          size: 24,
-        }),
-      ],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [
-        new TextRun({
-          text: `SUBJECT: ${exam.subject.toUpperCase()}   |   CLASS: ${exam.gradeLevel.toUpperCase()}`,
-          bold: true,
-          size: 22,
-        }),
-      ],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [
-        new TextRun({
-          text: `TIME ALLOWED: ${exam.duration}   |   TOTAL MARKS: ${exam.totalMarks} MARKS`,
-          italics: true,
-          size: 20,
-        }),
-      ],
+      spacing: { before: 80, after: 80 },
+      border: {
+        bottom: { style: BorderStyle.SINGLE, size: 16, color: "000000", space: 1 }
+      }
     })
   );
 
+  // 3. Name & Date Row (or Confidential Marking Scheme strip)
   if (isMarkingScheme) {
     children.push(
       new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { before: 200, after: 300 },
+        spacing: { before: 60, after: 60 },
         children: [
           new TextRun({
-            text: "--- OFFICIAL TEACHER MARKING SCHEME & ANSWER KEY ---",
+            text: "*** OFFICIAL CONFIDENTIAL TEACHER MARKING SCHEME & MODEL ANSWERS ***",
             bold: true,
             color: "B91C1C",
-            size: 24,
-          }),
-        ],
+            size: 22,
+            font: "Times New Roman"
+          })
+        ]
       })
     );
   } else {
-    // Candidate Name and Index Number boxes for students
     children.push(
       new Paragraph({
-        spacing: { before: 200, after: 200 },
+        spacing: { before: 60, after: 60 },
         children: [
-          new TextRun({ text: "CANDIDATE NAME: ____________________________________________________  INDEX NO: _____________", size: 20 }),
-        ],
+          new TextRun({
+            text: "Name: .....................................................................................................   ",
+            bold: true,
+            size: 20,
+            font: "Times New Roman"
+          }),
+          new TextRun({
+            text: "Date: ............................................",
+            bold: true,
+            size: 20,
+            font: "Times New Roman"
+          })
+        ]
       })
     );
   }
 
-  // General Instructions
+  // 4. Heavy horizontal rule
   children.push(
     new Paragraph({
-      spacing: { before: 150, after: 250 },
-      children: [
-        new TextRun({ text: "GENERAL INSTRUCTIONS: ", bold: true, size: 20 }),
-        new TextRun({ text: exam.instructions || "Answer all questions in Section A and Section B.", italics: true, size: 20 }),
-      ],
+      spacing: { before: 80, after: 80 },
+      border: {
+        bottom: { style: BorderStyle.SINGLE, size: 16, color: "000000", space: 1 }
+      }
     })
   );
 
-  // SECTION A: OBJECTIVE TEST
+  // 5. SECTION A Heading
   children.push(
     new Paragraph({
-      heading: HeadingLevel.HEADING_2,
-      spacing: { before: 300, after: 150 },
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 100, after: 30 },
       children: [
         new TextRun({
-          text: `SECTION A: OBJECTIVE TEST (${exam.objectiveQuestions.length} MARKS)`,
+          text: "SECTION A",
           bold: true,
+          italics: true,
+          underline: {},
           size: 24,
-        }),
-      ],
+          font: "Times New Roman"
+        })
+      ]
     }),
     new Paragraph({
-      spacing: { after: 200 },
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 120 },
       children: [
         new TextRun({
-          text: exam.sectionAInstructions || "Each question is followed by four options lettered A to D. Choose the correct option.",
+          text: "Choose the correct answer. (1 mark each)",
+          bold: true,
           italics: true,
+          underline: {},
           size: 20,
-        }),
-      ],
+          font: "Times New Roman"
+        })
+      ]
     })
   );
 
-  if (isMarkingScheme) {
-    // Quick Answer Key Table
-    children.push(
+  // 6. Section A Questions Layout (2-Column or 1-Column)
+  const formatQuestionParagraphs = (q: any, idx: number) => {
+    const paras: Paragraph[] = [];
+    paras.push(
       new Paragraph({
-        spacing: { before: 100, after: 100 },
-        children: [new TextRun({ text: "SECTION A: ANSWER KEY SUMMARY", bold: true, size: 22 })],
+        spacing: { before: 90, after: 30 },
+        children: [
+          new TextRun({
+            text: `${q.questionNumber || idx + 1}. `,
+            bold: true,
+            size: 20,
+            font: "Times New Roman"
+          }),
+          new TextRun({
+            text: q.question,
+            size: 20,
+            font: "Times New Roman"
+          })
+        ]
       })
     );
 
-    exam.objectiveQuestions.forEach((q, idx) => {
-      children.push(
+    q.options.forEach((opt: any) => {
+      const isCorrect = isMarkingScheme && opt.label === q.correctAnswer;
+      paras.push(
         new Paragraph({
-          spacing: { after: 100 },
+          indent: { left: 240 },
+          spacing: { after: 20 },
           children: [
-            new TextRun({ text: `${q.questionNumber || idx + 1}. [ ${q.correctAnswer} ] `, bold: true }),
-            new TextRun({ text: q.explanation ? ` - ${q.explanation}` : '' }),
-          ],
+            new TextRun({
+              text: `${opt.label}. `,
+              bold: true,
+              size: 20,
+              font: "Times New Roman"
+            }),
+            new TextRun({
+              text: opt.text,
+              size: 20,
+              font: "Times New Roman"
+            }),
+            ...(isCorrect ? [
+              new TextRun({
+                text: "  ✓ [CORRECT]",
+                bold: true,
+                color: "059669",
+                size: 18
+              })
+            ] : [])
+          ]
         })
       );
+    });
+
+    return paras;
+  };
+
+  if (columnLayout === '1-col') {
+    exam.objectiveQuestions.forEach((q, idx) => {
+      children.push(...formatQuestionParagraphs(q, idx));
     });
   } else {
-    // Objective Questions for Student Paper
-    exam.objectiveQuestions.forEach((q, idx) => {
-      children.push(
-        new Paragraph({
-          spacing: { before: 150, after: 80 },
-          children: [
-            new TextRun({ text: `${q.questionNumber || idx + 1}. `, bold: true }),
-            new TextRun({ text: q.question }),
-          ],
-        })
-      );
+    // 2-Column layout matching preview with vertical dividing rule
+    const total = exam.objectiveQuestions.length;
+    const mid = Math.ceil(total / 2);
+    const col1 = exam.objectiveQuestions.slice(0, mid);
+    const col2 = exam.objectiveQuestions.slice(mid);
 
-      q.options.forEach((opt) => {
-        children.push(
-          new Paragraph({
-            indent: { left: 400 },
-            spacing: { after: 50 },
-            children: [
-              new TextRun({ text: `${opt.label}. `, bold: true }),
-              new TextRun({ text: opt.text }),
-            ],
-          })
-        );
-      });
+    const leftParas: Paragraph[] = [];
+    col1.forEach((q, i) => {
+      leftParas.push(...formatQuestionParagraphs(q, i));
     });
+
+    const rightParas: Paragraph[] = [];
+    col2.forEach((q, i) => {
+      rightParas.push(...formatQuestionParagraphs(q, mid + i));
+    });
+
+    const questionsTable = new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: {
+        top: { style: BorderStyle.NONE },
+        bottom: { style: BorderStyle.NONE },
+        left: { style: BorderStyle.NONE },
+        right: { style: BorderStyle.NONE },
+        insideHorizontal: { style: BorderStyle.NONE },
+        insideVertical: { style: BorderStyle.NONE },
+      },
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              borders: {
+                top: { style: BorderStyle.NONE },
+                bottom: { style: BorderStyle.NONE },
+                left: { style: BorderStyle.NONE },
+                right: { style: BorderStyle.SINGLE, size: 8, color: "000000" }
+              },
+              margins: { right: 180 },
+              children: leftParas
+            }),
+            new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              borders: {
+                top: { style: BorderStyle.NONE },
+                bottom: { style: BorderStyle.NONE },
+                left: { style: BorderStyle.NONE },
+                right: { style: BorderStyle.NONE }
+              },
+              margins: { left: 180 },
+              children: rightParas
+            })
+          ]
+        })
+      ]
+    });
+
+    children.push(questionsTable);
   }
 
-  // Reading Passage (if present)
+  // 7. Reading Comprehension Passage (if present)
   if (exam.readingPassage && exam.readingPassage.body) {
     children.push(
       new Paragraph({
         heading: HeadingLevel.HEADING_2,
-        spacing: { before: 400, after: 150 },
+        spacing: { before: 350, after: 120 },
         children: [
           new TextRun({
             text: `READING COMPREHENSION PASSAGE: ${exam.readingPassage.title || ''}`,
             bold: true,
             size: 22,
+            font: "Times New Roman"
           }),
         ],
       }),
       new Paragraph({
-        spacing: { after: 250 },
-        children: [new TextRun({ text: exam.readingPassage.body, size: 20 })],
+        spacing: { after: 200 },
+        children: [new TextRun({ text: exam.readingPassage.body, size: 20, font: "Times New Roman" })],
       })
     );
   }
 
-  // Composition / Essay Prompts (if present)
+  // 8. Composition / Essay Prompts (if present)
   if (exam.essayPrompts && exam.essayPrompts.options && exam.essayPrompts.options.length > 0) {
     children.push(
       new Paragraph({
         heading: HeadingLevel.HEADING_3,
-        spacing: { before: 300, after: 100 },
+        spacing: { before: 250, after: 80 },
         children: [
           new TextRun({
             text: `PART 1: COMPOSITION / ESSAY [${exam.essayPrompts.title || 'Choose ONE topic'}]`,
             bold: true,
             size: 22,
+            font: "Times New Roman"
           }),
         ],
       })
@@ -199,174 +436,204 @@ export const exportExamToDocx = async (exam: ExamPaper, isMarkingScheme: boolean
     exam.essayPrompts.options.forEach((opt, idx) => {
       children.push(
         new Paragraph({
-          indent: { left: 400 },
-          spacing: { after: 80 },
+          indent: { left: 300 },
+          spacing: { after: 60 },
           children: [
-            new TextRun({ text: `${idx + 1}. `, bold: true }),
-            new TextRun({ text: opt }),
+            new TextRun({ text: `${idx + 1}. `, bold: true, size: 20, font: "Times New Roman" }),
+            new TextRun({ text: opt, size: 20, font: "Times New Roman" }),
           ],
         })
       );
     });
   }
 
-  // SECTION B: STRUCTURED / THEORY QUESTIONS
-  children.push(
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: 400, after: 100 },
-      children: [
-        new TextRun({
-          text: "SECTION B",
-          bold: true,
-          italics: true,
-          underline: {},
-          size: 24,
-        }),
-      ],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { after: 250 },
-      children: [
-        new TextRun({
-          text: exam.sectionBRule || exam.sectionBInstructions || "Answer all questions in this section. (Write your answers in the spaces provided)",
-          italics: true,
-          bold: true,
-          underline: {},
-          size: 20,
-        }),
-      ],
-    })
-  );
-
-  exam.theoryQuestions.forEach((q, idx) => {
+  // 9. SECTION B: STRUCTURED / THEORY QUESTIONS (if present)
+  if (exam.theoryQuestions && exam.theoryQuestions.length > 0) {
     children.push(
       new Paragraph({
-        spacing: { before: 250, after: 100 },
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 350, after: 80 },
         children: [
           new TextRun({
-            text: `${q.questionNumber || idx + 1}. `,
+            text: "SECTION B",
             bold: true,
-            size: 22,
+            italics: true,
+            underline: {},
+            size: 24,
+            font: "Times New Roman"
           }),
-          q.title ? new TextRun({ text: `${q.title} `, bold: true }) : new TextRun({ text: '' }),
+        ],
+      }),
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 200 },
+        children: [
           new TextRun({
-            text: `(${q.totalMarks} marks)`,
+            text: exam.sectionBRule || exam.sectionBInstructions || "Answer all questions in this section. (Write your answers in the spaces provided)",
+            italics: true,
             bold: true,
+            underline: {},
             size: 20,
+            font: "Times New Roman"
           }),
         ],
       })
     );
 
-    if (q.passage) {
+    exam.theoryQuestions.forEach((tq, idx) => {
       children.push(
         new Paragraph({
-          indent: { left: 300 },
-          spacing: { after: 150 },
-          children: [new TextRun({ text: q.passage, italics: true, size: 20 })],
-        })
-      );
-    }
-
-    if (q.diagramType && q.diagramType !== 'none') {
-      const diagramNames: Record<string, string> = {
-        mouse: 'Figure: Parts of a Computer Mouse (Labeled A, B, C, D)',
-        computer_hardware: 'Figure: Basic Parts of a Desktop Computer (Labeled A, B, C, D)',
-        desktop_screen: 'Figure: The GUI Desktop Environment (Labeled A, B, C, D)',
-        plant_cell: 'Figure: Structure of a Plant Cell (Labeled A, B, C, D)',
-        science_apparatus: 'Figure: Laboratory Heating Apparatus (Labeled A, B, C, D)',
-        electric_circuit: 'Figure: Simple Electric Circuit Setup (Labeled A, B, C, D)',
-        food_web: 'Figure: Food Web and Ecosystem Trophic Levels (Labeled A, B, C, D)',
-        geometry: 'Figure: Right-Angled Triangle (Labeled A, B, C, θ)',
-        bar_chart: 'Figure: Bar Chart of Test Scores (Labeled A, B, C, D)',
-        custom_image: 'Figure: Question Diagram Illustration'
-      };
-      children.push(
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          indent: { left: 300 },
-          spacing: { before: 100, after: 150 },
+          spacing: { before: 200, after: 80 },
           children: [
-            new TextRun({ 
-              text: `[ ${diagramNames[q.diagramType] || 'Figure: Diagram Illustration'} ]`, 
-              bold: true, 
-              italics: true, 
-              size: 20 
-            })
-          ],
-        })
-      );
-    }
-
-    q.subQuestions.forEach((sub) => {
-      children.push(
-        new Paragraph({
-          indent: { left: 300 },
-          spacing: { before: 120, after: 80 },
-          children: [
-            new TextRun({ text: `${sub.subLabel}. `, bold: true, size: 20 }),
-            new TextRun({ text: `${sub.text} ` , size: 20}),
-            new TextRun({ text: `(${sub.marks} mark${sub.marks > 1 ? 's' : ''})`, bold: true, size: 19 }),
+            new TextRun({
+              text: `${tq.questionNumber || idx + 1}. `,
+              bold: true,
+              size: 22,
+              font: "Times New Roman"
+            }),
+            tq.title ? new TextRun({ text: `${tq.title} `, bold: true, size: 22, font: "Times New Roman" }) : new TextRun({ text: '' }),
+            new TextRun({
+              text: `(${tq.totalMarks} marks)`,
+              bold: true,
+              size: 20,
+              font: "Times New Roman"
+            }),
           ],
         })
       );
 
-      if (isMarkingScheme && sub.markingGuide) {
+      if (tq.passage) {
         children.push(
           new Paragraph({
-            indent: { left: 600 },
+            indent: { left: 300 },
             spacing: { after: 120 },
+            children: [new TextRun({ text: tq.passage, italics: true, size: 20, font: "Times New Roman" })],
+          })
+        );
+      }
+
+      if (tq.diagramType && tq.diagramType !== 'none') {
+        const diagramNames: Record<string, string> = {
+          mouse: 'Figure: Parts of a Computer Mouse (Labeled A, B, C, D)',
+          computer_hardware: 'Figure: Basic Parts of a Desktop Computer (Labeled A, B, C, D)',
+          desktop_screen: 'Figure: The GUI Desktop Environment (Labeled A, B, C, D)',
+          plant_cell: 'Figure: Structure of a Plant Cell (Labeled A, B, C, D)',
+          science_apparatus: 'Figure: Laboratory Heating Apparatus (Labeled A, B, C, D)',
+          electric_circuit: 'Figure: Simple Electric Circuit Setup (Labeled A, B, C, D)',
+          food_web: 'Figure: Food Web and Ecosystem Trophic Levels (Labeled A, B, C, D)',
+          geometry: 'Figure: Right-Angled Triangle (Labeled A, B, C, θ)',
+          bar_chart: 'Figure: Bar Chart of Test Scores (Labeled A, B, C, D)',
+          custom_image: 'Figure: Question Diagram Illustration'
+        };
+        children.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            indent: { left: 300 },
+            spacing: { before: 100, after: 150 },
             children: [
-              new TextRun({ text: "Marking Guide / Expected Answer: ", bold: true, color: "059669" }),
-              new TextRun({ text: sub.markingGuide, italics: true, color: "059669" }),
+              new TextRun({ 
+                text: `[ ${diagramNames[tq.diagramType] || 'Figure: Diagram Illustration'} ]`, 
+                bold: true, 
+                italics: true, 
+                size: 20,
+                font: "Times New Roman"
+              })
             ],
           })
         );
-      } else if (!isMarkingScheme) {
-        // Output clean dotted lines for student handwriting
-        const lineCount = Math.max(2, Math.min(6, sub.marks || 2));
-        for (let l = 0; l < lineCount; l++) {
+      }
+
+      tq.subQuestions.forEach((sub) => {
+        children.push(
+          new Paragraph({
+            indent: { left: 300 },
+            spacing: { before: 100, after: 60 },
+            children: [
+              new TextRun({ text: `(${sub.subLabel || 'a'}) `, bold: true, size: 20, font: "Times New Roman" }),
+              new TextRun({ text: `${sub.text} `, size: 20, font: "Times New Roman" }),
+              new TextRun({ text: `(${sub.marks} mark${sub.marks > 1 ? 's' : ''})`, bold: true, size: 19, font: "Times New Roman" }),
+            ],
+          })
+        );
+
+        if (isMarkingScheme && sub.markingGuide) {
           children.push(
             new Paragraph({
-              indent: { left: 300 },
-              spacing: { after: 80 },
+              indent: { left: 500 },
+              spacing: { after: 100 },
               children: [
-                new TextRun({
-                  text: "....................................................................................................................................................................",
-                  color: "64748B",
-                  size: 18,
-                }),
+                new TextRun({ text: "Marking Guide / Expected Answer: ", bold: true, color: "059669", font: "Times New Roman" }),
+                new TextRun({ text: sub.markingGuide, italics: true, color: "059669", font: "Times New Roman" }),
               ],
             })
           );
+        } else if (!isMarkingScheme) {
+          const lineCount = Math.max(2, Math.min(5, sub.marks || 2));
+          for (let l = 0; l < lineCount; l++) {
+            children.push(
+              new Paragraph({
+                indent: { left: 300 },
+                spacing: { after: 60 },
+                children: [
+                  new TextRun({
+                    text: "....................................................................................................................................................................",
+                    color: "64748B",
+                    size: 18,
+                  }),
+                ],
+              })
+            );
+          }
         }
-      }
+      });
     });
-  });
+  }
 
-  // End of Paper Footer
+  // 10. End of Paper Footer
   children.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { before: 500, after: 200 },
+      spacing: { before: 400, after: 60 },
       children: [
         new TextRun({
           text: "End of Paper",
           bold: true,
           size: 22,
+          font: "Times New Roman"
+        }),
+      ],
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 100 },
+      children: [
+        new TextRun({
+          text: "Printed via LessonPlanner AI Examination System • Standard NaCCA Curriculum Alignment",
+          color: "64748B",
+          size: 16,
+          font: "Arial"
         }),
       ],
     })
   );
 
+  // 11. Document with page outer solid black border
   const doc = new Document({
     sections: [
       {
         properties: {
           page: {
             margin: { top: 720, right: 720, bottom: 720, left: 720 },
+            borders: {
+              pageBorders: {
+                display: PageBorderDisplay.ALL_PAGES,
+                offsetFrom: PageBorderOffsetFrom.PAGE,
+              },
+              pageBorderTop: { style: BorderStyle.SINGLE, size: 16, color: '000000' },
+              pageBorderBottom: { style: BorderStyle.SINGLE, size: 16, color: '000000' },
+              pageBorderLeft: { style: BorderStyle.SINGLE, size: 16, color: '000000' },
+              pageBorderRight: { style: BorderStyle.SINGLE, size: 16, color: '000000' },
+            }
           },
         },
         children,
@@ -375,7 +642,7 @@ export const exportExamToDocx = async (exam: ExamPaper, isMarkingScheme: boolean
   });
 
   const blob = await Packer.toBlob(doc);
-  const safeFilename = `${exam.subject}_${exam.gradeLevel}_${exam.examTitle}_${isMarkingScheme ? 'Marking_Scheme' : 'Exam_Paper'}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeFilename = `${exam.subject}_${normalizeGESClassName(exam.gradeLevel)}_${exam.examTitle}_[${activeSet}]_${isMarkingScheme ? 'Marking_Scheme' : 'Exam_Paper'}`.replace(/[^a-zA-Z0-9_\[\]-]/g, '_');
   FileSaver.saveAs(blob, `${safeFilename}.docx`);
 };
 

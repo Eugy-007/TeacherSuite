@@ -1569,7 +1569,11 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
   const handleExportDocx = async (isMarkingScheme: boolean) => {
     if (!currentExam) return;
     try {
-      await exportExamToDocx(currentExam, isMarkingScheme);
+      await exportExamToDocx(currentExam, isMarkingScheme, {
+        columnLayout,
+        showSchoolHeader,
+        activeSet
+      });
       showSuccess(`Exported ${isMarkingScheme ? 'Marking Scheme' : 'Student Question Paper'} to Word!`);
     } catch (err: any) {
       showError('Failed to export Word document.');
