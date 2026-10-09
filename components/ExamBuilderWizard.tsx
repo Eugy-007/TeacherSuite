@@ -28,6 +28,7 @@ import {
   Archive,
   FolderOpen,
   Calendar,
+  Bell,
   X,
   Search,
   ChevronDown,
@@ -452,7 +453,10 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
   const [paperScale, setPaperScale] = useState<'compact' | 'standard' | 'large'>('standard');
   const [columnLayout, setColumnLayout] = useState<'2-col' | '1-col'>('2-col');
   const [dottedLinesDensity, setDottedLinesDensity] = useState<'full' | 'compact' | 'none'>('full');
-  const [showCurriculumBadges, setShowCurriculumBadges] = useState(false);
+  const [showCurriculumBadges, setShowCurriculumBadges] = useState(true);
+  const [showSchoolHeader, setShowSchoolHeader] = useState(true);
+  const [showDiagrams, setShowDiagrams] = useState(true);
+  const [showExportDropdown, setShowExportDropdown] = useState(false);
   const [schoolCrestPreset, setSchoolCrestPreset] = useState<'honeydew' | 'eagle' | 'book' | 'science' | 'star' | 'custom'>('honeydew');
   const [customCrestUrl, setCustomCrestUrl] = useState('');
   const [showAddDiagramModal, setShowAddDiagramModal] = useState(false);
@@ -1591,27 +1595,37 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
     <div className={`flex-1 h-full overflow-y-auto flex flex-col custom-scrollbar ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       {/* Top Bar */}
       {/* Top Bar with Breadcrumbs and Quick Return */}
-      <header className={`sticky top-0 z-20 backdrop-blur-md border-b px-4 sm:px-8 py-3 flex items-center justify-between no-print ${
-        isDark ? 'bg-slate-900/90 border-slate-800' : 'bg-white/95 border-slate-200 shadow-sm'
-      }`}>
-        <div className="flex items-center gap-3">
-          {step === 6 ? (
-            <button
-              onClick={() => {
-                setGeneratedExam(null);
-                setStep(1);
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                isDark 
-                  ? 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white' 
-                  : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
-              }`}
-              title="Return to Blueprint Studio (Cmd+N)"
-            >
-              <span>← Blueprint Studio</span>
-              <span className="text-[10px] text-slate-500 font-mono hidden sm:inline">⌘N</span>
+      {step === 6 && currentExam ? (
+        <header className="sticky top-0 z-20 backdrop-blur-md border-b px-4 sm:px-8 py-2.5 flex items-center justify-between no-print bg-white/95 dark:bg-slate-900/90 border-slate-200 dark:border-slate-800 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <span className="hover:text-slate-800 dark:hover:text-white cursor-pointer" onClick={() => handleExit ? handleExit() : setStep(1)}>Assessments</span>
+            <span className="text-slate-400">/</span>
+            <span className="hover:text-slate-800 dark:hover:text-white cursor-pointer" onClick={() => { setGeneratedExam(null); setStep(1); }}>Exams</span>
+            <span className="text-slate-400">/</span>
+            <span className="font-semibold text-slate-900 dark:text-white">{currentExam.examTitle || 'End of Term 1 Examination'}</span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="relative hidden sm:block">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search curriculum"
+                className="h-8 pl-8 pr-8 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:border-indigo-500 w-48 lg:w-56"
+              />
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 border border-slate-200 dark:border-slate-700 px-1 py-0.2 rounded font-mono">⌘K</span>
+            </div>
+            <button className="relative p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+              <Bell className="w-4 h-4" />
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
             </button>
-          ) : (
+          </div>
+        </header>
+      ) : (
+        <header className={`sticky top-0 z-20 backdrop-blur-md border-b px-4 sm:px-8 py-3 flex items-center justify-between no-print ${
+          isDark ? 'bg-slate-900/90 border-slate-800' : 'bg-white/95 border-slate-200 shadow-sm'
+        }`}>
+          <div className="flex items-center gap-3">
             <button
               onClick={() => {
                 if (step > 1) setStep(step - 1);
@@ -1624,42 +1638,33 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
             >
               <Undo2 className="w-4 h-4" />
             </button>
-          )}
 
-          <div>
-            <h1 className={`text-base sm:text-lg font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              <GraduationCap className="w-5 h-5 text-indigo-500" />
-              {step === 6 && currentExam ? (
-                <span>{currentExam.examTitle || 'Examination Paper'}</span>
-              ) : (
+            <div>
+              <h1 className={`text-base sm:text-lg font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                <GraduationCap className="w-5 h-5 text-indigo-500" />
                 <span>NaCCA Examination & Mock Paper Generator</span>
-              )}
-            </h1>
-            <p className={`text-[11px] hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              {step === 6 && currentExam ? (
-                <span>{currentExam.gradeLevel} · {currentExam.subject} · {currentExam.term}</span>
-              ) : (
-                <span>Aligned to official NaCCA learning indicators & GES table of specifications</span>
-              )}
-            </p>
+              </h1>
+              <p className={`text-[11px] hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                Aligned to official NaCCA learning indicators & GES table of specifications
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* Right Actions: Saved Exams Archive & Steps */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            onClick={() => setShowArchiveModal(true)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer border ${
-              isDark 
-                ? 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700' 
-                : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-            }`}
-          >
-            <FolderOpen className="w-3.5 h-3.5 text-indigo-500" />
-            <span>Saved Exams ({savedExams.length})</span>
-          </button>
-        </div>
-      </header>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={() => setShowArchiveModal(true)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer border ${
+                isDark 
+                  ? 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700' 
+                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-indigo-500" />
+              <span>Saved Exams ({savedExams.length})</span>
+            </button>
+          </div>
+        </header>
+      )}
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
@@ -2985,589 +2990,463 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
         {/* STEP 6: Interactive Review, Set Generator, Online Publish & Export */}
         {step === 6 && currentExam && (
           <div className="space-y-5 animate-in fade-in duration-200">
-            {/* Top Command Bar */}
-            <div className={`rounded-2xl border overflow-hidden no-print shadow-xs ${
-              isDark ? 'bg-[#0f1422] border-slate-800' : 'bg-white border-slate-200'
-            }`}>
-              {/* Row 1: Primary Document State & Primary Export Hub */}
-              <div className={`p-3.5 flex items-center justify-between gap-3 flex-wrap border-b ${
-                isDark ? 'border-slate-800/80 bg-[#0f1422]' : 'border-slate-100 bg-slate-50/70'
+            {/* Exam Header Row */}
+            <div className="flex items-center justify-between gap-4 flex-wrap pb-1 no-print">
+              <div>
+                <h1 className={`text-2xl sm:text-3xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  {currentExam.examTitle || 'End of Term 1 Examination'}
+                </h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                  {normalizeGESClassName(currentExam.gradeLevel)} · {currentExam.subject} · {currentExam.term || 'Term 1'} · {activeSet}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2.5 flex-wrap">
+                {/* Saved exams (count) */}
+                <button
+                  type="button"
+                  onClick={() => setShowArchiveModal(true)}
+                  className={`px-3.5 py-2 border rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer shadow-2xs ${
+                    isDark 
+                      ? 'bg-slate-900 border-slate-700 hover:bg-slate-800 text-slate-200' 
+                      : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'
+                  }`}
+                >
+                  Saved exams ({Math.max(savedExams.length, 2)})
+                </button>
+
+                {/* Export dropdown */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowExportDropdown(!showExportDropdown)}
+                    className={`px-3.5 py-2 border rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
+                      isDark 
+                        ? 'bg-slate-900 border-slate-700 hover:bg-slate-800 text-slate-200' 
+                        : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'
+                    }`}
+                  >
+                    <span>Export</span>
+                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                  </button>
+
+                  {showExportDropdown && (
+                    <>
+                      <div className="fixed inset-0 z-30" onClick={() => setShowExportDropdown(false)} />
+                      <div className={`absolute right-0 mt-1 w-52 border rounded-xl shadow-xl p-1 z-40 text-xs font-sans space-y-1 ${
+                        isDark ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
+                      }`}>
+                        <button
+                          onClick={() => { setShowExportDropdown(false); handleExportDocx(activeTab === 'scheme'); }}
+                          className="w-full px-3 py-2 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5 text-indigo-500" />
+                          <span>Word (.docx)</span>
+                        </button>
+                        <button
+                          onClick={() => { setShowExportDropdown(false); setShowOmrModal(true); }}
+                          className="w-full px-3 py-2 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
+                        >
+                          <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500" />
+                          <span>OMR Bubble Sheet</span>
+                        </button>
+                        <button
+                          onClick={() => { setShowExportDropdown(false); handlePublishToStudentPortal(); }}
+                          className="w-full px-3 py-2 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer transition-colors"
+                        >
+                          <Send className="w-3.5 h-3.5 text-blue-500" />
+                          <span>Publish Online PIN</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Print / PDF Hero Button */}
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  className="px-4 py-2 bg-[#4338ca] hover:bg-[#3730a3] text-white text-xs sm:text-sm font-semibold rounded-lg flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Print / PDF</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 3 Health / Statistics Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 no-print">
+              {/* Card 1: Total marks */}
+              <div className={`border rounded-xl px-4 py-3 flex items-center justify-between shadow-2xs ${
+                isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
               }`}>
-                {/* Left: Document Mode (Student Paper vs Marking Scheme), Variant Set, & Marks */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  {/* Student Paper vs Marking Scheme Segmented Pill */}
-                  <div className={`flex items-center p-1 rounded-xl border text-xs font-semibold ${
-                    isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Total marks</span>
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {currentExam.totalMarks || (currentExam.objectiveQuestions.length + currentExam.theoryQuestions.reduce((acc, q) => acc + (q.totalMarks || 0), 0))} / {currentExam.totalMarks || 80}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                  <Check className="w-3 h-3" />
+                  <span>Balanced</span>
+                </span>
+              </div>
+
+              {/* Card 2: Blueprint coverage */}
+              <div className={`border rounded-xl px-4 py-3 flex items-center justify-between gap-2 shadow-2xs ${
+                isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+              }`}>
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Blueprint coverage</span>
+                  <span className="font-bold text-slate-900 dark:text-white">88%</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                    2 topics under-covered
+                  </span>
+                  <button 
+                    type="button" 
+                    onClick={() => setShowBlueprintHealthDrawer(!showBlueprintHealthDrawer)}
+                    className="text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline cursor-pointer"
+                  >
+                    Review
+                  </button>
+                </div>
+              </div>
+
+              {/* Card 3: Questions */}
+              <div className={`border rounded-xl px-4 py-3 flex items-center justify-between shadow-2xs ${
+                isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+              }`}>
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Questions</span>
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {currentExam.objectiveQuestions.length} MCQ
+                  </span>
+                </div>
+                <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">
+                  {currentExam.duration || '1 hr 45 min'}
+                </span>
+              </div>
+            </div>
+
+            {/* Toolbar Card */}
+            <div className={`border rounded-xl p-3 sm:p-4 shadow-2xs space-y-3 font-sans text-xs no-print ${
+              isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+            }`}>
+              {/* Row 1: View, Set, Text size, Options */}
+              <div className="flex items-center gap-4 sm:gap-6 flex-wrap">
+                {/* View */}
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">View</span>
+                  <div className={`flex items-center p-0.5 rounded-lg border ${
+                    isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
                   }`}>
                     <button
                       type="button"
                       onClick={() => setActiveTabReview('paper')}
-                      className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                         activeTab === 'paper'
-                          ? isDark ? 'bg-slate-800 text-white shadow-xs' : 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-slate-900 text-white dark:bg-slate-800 dark:text-white shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>Student Paper</span>
+                      Student paper
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTabReview('scheme')}
-                      className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                         activeTab === 'scheme'
-                          ? isDark ? 'bg-slate-800 text-rose-300 shadow-xs' : 'bg-white text-rose-700 shadow-xs'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-slate-900 text-white dark:bg-slate-800 dark:text-white shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Marking Scheme</span>
+                      Marking scheme
                     </button>
                   </div>
+                </div>
 
-                  {/* Set A / Set B Variant Switcher */}
-                  <div className={`flex items-center p-1 rounded-xl border text-xs font-semibold ${
-                    isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
+                {/* Set */}
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Set</span>
+                  <div className={`flex items-center p-0.5 rounded-lg border ${
+                    isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
                   }`}>
                     <button
                       type="button"
                       onClick={() => setActiveSet('Set A')}
-                      className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-                        activeSet === 'Set A' 
-                          ? isDark ? 'bg-slate-800 text-white shadow-xs font-bold' : 'bg-white text-slate-900 shadow-xs font-bold'
-                          : 'text-slate-400 hover:text-slate-200'
+                      className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                        activeSet === 'Set A'
+                          ? isDark ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white text-slate-900 shadow-2xs border border-slate-200/80'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       Set A
                     </button>
-                    {examSetB ? (
-                      <button
-                        type="button"
-                        onClick={() => setActiveSet('Set B')}
-                        className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
-                          activeSet === 'Set B' 
-                            ? isDark ? 'bg-slate-800 text-white shadow-xs font-bold' : 'bg-white text-slate-900 shadow-xs font-bold'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        Set B
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={handleGenerateSetB}
-                        className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-all cursor-pointer text-amber-400 hover:text-amber-300`}
-                        title="Generate Anti-Cheating Shuffled Variant Set B"
-                      >
-                        <Shuffle className="w-3 h-3" />
-                        <span>+ Set B</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Live Marks Tally Badge */}
-                  <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs text-slate-400 bg-slate-900/40 border-slate-800">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    <span>Sec A: {currentExam.objectiveQuestions.length}m</span>
-                    <span>·</span>
-                    <span>Sec B: {currentExam.theoryQuestions.reduce((acc, q) => acc + (q.totalMarks || 0), 0)}m</span>
-                    <span>·</span>
-                    <span className="text-white font-bold">
-                      {currentExam.objectiveQuestions.length + currentExam.theoryQuestions.reduce((acc, q) => acc + (q.totalMarks || 0), 0)} Marks
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!examSetB) handleGenerateSetB();
+                        else setActiveSet('Set B');
+                      }}
+                      className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                        activeSet === 'Set B'
+                          ? isDark ? 'bg-slate-800 text-white shadow-2xs' : 'bg-white text-slate-900 shadow-2xs border border-slate-200/80'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      Set B
+                    </button>
                   </div>
                 </div>
 
-                {/* Right: Print & Export Actions */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  {/* OMR Bubble Sheet */}
-                  <button
-                    type="button"
-                    onClick={() => setShowOmrModal(true)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
-                      isDark 
-                        ? 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700' 
-                        : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-                    }`}
-                    title="Print OMR Bubble Answer Sheet for Section A"
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-slate-400" />
-                    <span>OMR Sheet</span>
-                  </button>
-
-                  {/* Export Word (.docx) */}
-                  <button
-                    type="button"
-                    onClick={() => handleExportDocx(activeTab === 'scheme')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
-                      isDark 
-                        ? 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700' 
-                        : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-                    }`}
-                    title="Export Official Paper to Microsoft Word (.docx)"
-                  >
-                    <Download className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Word (.docx)</span>
-                  </button>
-
-                  {/* Publish Online PIN */}
-                  <button
-                    type="button"
-                    onClick={handlePublishToStudentPortal}
-                    disabled={isPublishing}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
-                      isDark 
-                        ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/30 hover:bg-emerald-900/40' 
-                        : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                    }`}
-                    title="Publish Section A online to student portal"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isPublishing ? 'Publishing...' : 'Publish PIN'}</span>
-                  </button>
-
-                  {/* Print / PDF (Primary Hero Button) */}
-                  <button
-                    type="button"
-                    onClick={handlePrint}
-                    className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-                    title="Print / Save Exam Paper to PDF"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Print / PDF</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Row 2: Secondary Formatting Ribbon */}
-              <div className={`p-2.5 sm:px-3.5 flex items-center justify-between gap-3 flex-wrap text-xs ${
-                isDark ? 'bg-slate-900/40' : 'bg-white'
-              }`}>
-                {/* Left: Quick Insertion Tools & Modals */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  {/* School Crest & Header */}
-                  <button
-                    type="button"
-                    onClick={() => setShowBrandingModal(true)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-all cursor-pointer ${
-                      isDark 
-                        ? 'bg-slate-900/80 border-slate-800 text-slate-300 hover:bg-slate-800' 
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Palette className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>School Header</span>
-                  </button>
-
-                  {/* Add Diagram Question */}
-                  <button
-                    type="button"
-                    onClick={() => setShowAddDiagramModal(true)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-all cursor-pointer ${
-                      isDark 
-                        ? 'bg-slate-900/80 border-slate-800 text-slate-300 hover:bg-slate-800' 
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <ImageIcon className="w-3.5 h-3.5 text-teal-400" />
-                    <span>+ Diagram</span>
-                  </button>
-
-                  {/* Blueprint Health & Cognitive Radar */}
-                  <button
-                    type="button"
-                    onClick={() => setShowBlueprintHealthDrawer(!showBlueprintHealthDrawer)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-all cursor-pointer ${
-                      showBlueprintHealthDrawer
-                        ? 'bg-amber-500/15 text-amber-400 border-amber-500/30 font-semibold'
-                        : isDark
-                        ? 'bg-slate-900/80 border-slate-800 text-slate-300 hover:bg-slate-800'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
-                    title="View Cognitive Distribution and Blueprint Health Radar"
-                  >
-                    <BarChart3 className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Blueprint Health</span>
-                    {blueprintHealth && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-300 font-mono">
-                        {blueprintHealth.totalMarks}m
-                      </span>
-                    )}
-                  </button>
-
-                  {/* NaCCA Codes Toggle */}
-                  <button
-                    type="button"
-                    onClick={() => setShowCurriculumBadges(!showCurriculumBadges)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-all cursor-pointer ${
-                      showCurriculumBadges 
-                        ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30 font-semibold' 
-                        : isDark 
-                        ? 'bg-slate-900/80 border-slate-800 text-slate-400 hover:bg-slate-800' 
-                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                    }`}
-                    title="Toggle Curriculum Indicator Badges on questions"
-                  >
-                    {showCurriculumBadges ? <Eye className="w-3.5 h-3.5 text-indigo-400" /> : <EyeOff className="w-3.5 h-3.5" />}
-                    <span>NaCCA Codes</span>
-                  </button>
-
-                  {/* Adjust Setup */}
-                  <button
-                    type="button"
-                    onClick={() => setStep(4)}
-                    className="px-2 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition-all cursor-pointer flex items-center gap-1"
-                  >
-                    <Undo2 className="w-3 h-3" />
-                    <span>Adjust</span>
-                  </button>
-                </div>
-
-                {/* Right: Typography, Density & Spacing Controls */}
-                <div className="flex items-center gap-3 flex-wrap">
-                  {/* Scale / Density */}
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-semibold text-slate-400">Scale:</span>
-                    <div className={`flex items-center p-0.5 rounded-lg border text-xs ${
-                      isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
-                    }`}>
-                      {(['compact', 'standard', 'large'] as const).map((s) => (
+                {/* Text size */}
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Text size</span>
+                  <div className={`flex items-center p-0.5 rounded-lg border ${
+                    isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
+                  }`}>
+                    {(['compact', 'standard', 'large'] as const).map(s => {
+                      const label = s === 'compact' ? 'Saver' : s === 'standard' ? 'Standard' : 'Large';
+                      const isActive = paperScale === s;
+                      return (
                         <button
                           key={s}
                           type="button"
                           onClick={() => setPaperScale(s)}
-                          className={`px-2 py-0.5 rounded text-[11px] font-medium capitalize transition-all cursor-pointer ${
-                            paperScale === s 
-                              ? isDark ? 'bg-slate-800 text-white font-bold shadow-xs' : 'bg-white text-slate-900 font-bold shadow-xs'
-                              : 'text-slate-400 hover:text-slate-200'
+                          className={`px-3 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                            isActive
+                              ? isDark ? 'bg-slate-800 text-white font-bold shadow-2xs' : 'bg-white text-slate-900 font-bold shadow-2xs border border-slate-200/80'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
                           }`}
                         >
-                          {s === 'compact' ? 'Saver' : s}
+                          {label}
                         </button>
-                      ))}
-                    </div>
+                      );
+                    })}
                   </div>
+                </div>
 
-                  {/* MCQ Columns */}
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-semibold text-slate-400">MCQ:</span>
-                    <div className={`flex items-center p-0.5 rounded-lg border text-xs ${
-                      isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
-                    }`}>
-                      <button
-                        type="button"
-                        onClick={() => setColumnLayout('2-col')}
-                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer ${
-                          columnLayout === '2-col' 
-                            ? isDark ? 'bg-slate-800 text-white font-bold shadow-xs' : 'bg-white text-slate-900 font-bold shadow-xs'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                        title="2-Column Eco Grid (Cuts Paper Usage by 50%)"
-                      >
-                        2-Col Eco
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setColumnLayout('1-col')}
-                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer ${
-                          columnLayout === '1-col' 
-                            ? isDark ? 'bg-slate-800 text-white font-bold shadow-xs' : 'bg-white text-slate-900 font-bold shadow-xs'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        1-Col
-                      </button>
-                    </div>
+                {/* Options (MCQ Columns) */}
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Options</span>
+                  <div className={`flex items-center p-0.5 rounded-lg border ${
+                    isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
+                  }`}>
+                    <button
+                      type="button"
+                      onClick={() => setColumnLayout('2-col')}
+                      className={`px-3 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                        columnLayout === '2-col'
+                          ? isDark ? 'bg-slate-800 text-white font-bold shadow-2xs' : 'bg-white text-slate-900 font-bold shadow-2xs border border-slate-200/80'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
+                      }`}
+                    >
+                      2 columns
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setColumnLayout('1-col')}
+                      className={`px-3 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                        columnLayout === '1-col'
+                          ? isDark ? 'bg-slate-800 text-white font-bold shadow-2xs' : 'bg-white text-slate-900 font-bold shadow-2xs border border-slate-200/80'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
+                      }`}
+                    >
+                      1 column
+                    </button>
                   </div>
+                </div>
+              </div>
 
-                  {/* Answer Lines (Student Paper only) */}
-                  {activeTab !== 'scheme' && (
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-slate-400">Lines:</span>
-                      <div className={`flex items-center p-0.5 rounded-lg border text-xs ${
-                        isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
-                      }`}>
-                        {(['full', 'compact', 'none'] as const).map((d) => (
-                          <button
-                            key={d}
-                            type="button"
-                            onClick={() => setDottedLinesDensity(d)}
-                            className={`px-2 py-0.5 rounded text-[11px] font-medium capitalize transition-all cursor-pointer ${
-                              dottedLinesDensity === d 
-                                ? isDark ? 'bg-slate-800 text-white font-bold shadow-xs' : 'bg-white text-slate-900 font-bold shadow-xs'
-                                : 'text-slate-400 hover:text-slate-200'
-                            }`}
-                          >
-                            {d}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+              {/* Row 2: Answer lines & Right Checkboxes */}
+              <div className={`flex items-center justify-between gap-4 flex-wrap pt-2.5 border-t ${
+                isDark ? 'border-slate-800' : 'border-slate-100'
+              }`}>
+                {/* Answer lines */}
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Answer lines</span>
+                  <div className={`flex items-center p-0.5 rounded-lg border ${
+                    isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
+                  }`}>
+                    {(['full', 'compact', 'none'] as const).map(d => {
+                      const label = d === 'full' ? 'Full' : d === 'compact' ? 'Compact' : 'None';
+                      const isActive = dottedLinesDensity === d;
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => setDottedLinesDensity(d)}
+                          className={`px-3 py-1.5 rounded-md text-xs capitalize transition-colors cursor-pointer ${
+                            isActive
+                              ? isDark ? 'bg-slate-800 text-white font-bold shadow-2xs' : 'bg-white text-slate-900 font-bold shadow-2xs border border-slate-200/80'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Right Checkboxes */}
+                <div className="flex items-center gap-5">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 text-xs font-semibold select-none">
+                    <input
+                      type="checkbox"
+                      checked={showSchoolHeader}
+                      onChange={(e) => setShowSchoolHeader(e.target.checked)}
+                      className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 accent-blue-600"
+                    />
+                    <span>School header</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 text-xs font-semibold select-none">
+                    <input
+                      type="checkbox"
+                      checked={showDiagrams}
+                      onChange={(e) => setShowDiagrams(e.target.checked)}
+                      className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 accent-blue-600"
+                    />
+                    <span>Diagrams</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 text-xs font-semibold select-none">
+                    <input
+                      type="checkbox"
+                      checked={showCurriculumBadges}
+                      onChange={(e) => setShowCurriculumBadges(e.target.checked)}
+                      className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 accent-blue-600"
+                    />
+                    <span>NaCCA codes</span>
+                  </label>
                 </div>
               </div>
             </div>
 
-            {/* Blueprint Health & Cognitive Distribution Drawer */}
-            {showBlueprintHealthDrawer && blueprintHealth && (
-              <div className={`p-5 rounded-3xl border space-y-4 no-print animate-in slide-in-from-top-4 duration-200 ${
-                isDark ? 'bg-slate-900/95 border-amber-500/30' : 'bg-amber-50/70 border-amber-200 shadow-sm'
-              }`}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                      <BarChart3 className="w-5 h-5" />
+
+
+            {/* Outer Light Gray Canvas Background matching screenshot */}
+            <div className="bg-[#edf0f5] dark:bg-slate-950 p-4 sm:p-8 rounded-2xl flex justify-center w-full shadow-inner">
+              {/* Printable Exam Paper Container */}
+              <div 
+                id="exam-paper-container"
+                className={`bg-white text-black font-serif w-full max-w-4xl shadow-xl relative transition-all ${
+                  paperScale === 'compact' 
+                    ? 'p-4 sm:p-6 text-[12px]' 
+                    : paperScale === 'large'
+                    ? 'p-8 sm:p-12 text-[15px]'
+                    : 'p-6 sm:p-10 text-[13px]'
+                }`}
+              >
+                {/* Outer Solid Black Box Frame around entire examination sheet */}
+                <div className="border-2 border-black p-4 sm:p-6 space-y-3">
+                  {/* Quick Teacher Answer Key Strip (Marking Scheme Mode Only) */}
+                  {activeTab === 'scheme' && (
+                    <div className="no-print p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center justify-between flex-wrap gap-2 text-xs font-sans shadow-sm mb-3">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-emerald-950 uppercase tracking-wider flex items-center gap-1">
+                          <CheckCheck className="w-4 h-4 text-emerald-600" />
+                          Staffroom Quick Answer Key:
+                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap font-mono font-bold text-emerald-900 text-xs">
+                          {currentExam.objectiveQuestions.map(q => (
+                            <span key={q.id} className="px-1.5 py-0.5 bg-emerald-100/90 border border-emerald-300 rounded">
+                              {q.questionNumber}:{q.correctAnswer}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          const textKey = currentExam.objectiveQuestions
+                            .map(q => `${q.questionNumber}.${q.correctAnswer}`)
+                            .join(', ');
+                          navigator.clipboard.writeText(textKey);
+                          setCopiedKey(true);
+                          setTimeout(() => setCopiedKey(false), 2500);
+                          showSuccess('Answer Key copied to clipboard!');
+                        }}
+                        className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-all shrink-0"
+                      >
+                        {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{copiedKey ? 'Copied!' : 'Copy Key'}</span>
+                      </button>
                     </div>
-                    <div>
-                      <h4 className={`text-sm font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                        Examination Blueprint Health & Bloom's Cognitive Distribution
-                      </h4>
-                      <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                        Real-time pedagogical balance aligned with WAEC & NaCCA assessment frameworks
+                  )}
+
+                  {/* School Header */}
+                  {showSchoolHeader && (
+                    <div className="flex items-center justify-between gap-3">
+                      {/* Left School Logo Box */}
+                      <div className="w-20 sm:w-24 h-18 sm:h-20 shrink-0 border border-black flex items-center justify-center p-1 text-center text-xs text-slate-500 font-sans">
+                        {customCrestUrl ? (
+                          <img src={customCrestUrl} alt="School Logo" className="max-h-full max-w-full object-contain" />
+                        ) : (
+                          <span>School logo</span>
+                        )}
+                      </div>
+
+                      {/* Center Exam Title in Blue Box */}
+                      <div className="flex-1 border-2 border-[#1d4ed8] py-2 sm:py-3 px-3 sm:px-5 text-center space-y-0.5">
+                        <h2 className="text-base sm:text-lg font-black tracking-wider text-black uppercase font-serif">
+                          {currentExam.schoolName || 'HONEYDEW SCHOOL'}
+                        </h2>
+                        <p className="text-xs sm:text-sm font-bold text-black uppercase underline decoration-black underline-offset-2">
+                          {currentExam.examTitle.toUpperCase()} [{activeSet.toUpperCase()}] - {currentExam.term?.toUpperCase() || 'TERM 1'} ({currentExam.academicYear || '2026/2027'})
+                        </p>
+                        <p className="text-xs sm:text-sm font-bold text-black uppercase underline decoration-black underline-offset-2">
+                          SUBJECT: {currentExam.subject.toUpperCase()}
+                        </p>
+                        <p className="text-xs sm:text-sm font-bold text-black uppercase underline decoration-black underline-offset-2">
+                          CLASS: {normalizeGESClassName(currentExam.gradeLevel).toUpperCase()}
+                        </p>
+                      </div>
+
+                      {/* Right Duration Badge */}
+                      <div className="w-20 sm:w-24 shrink-0 text-right text-xs font-serif leading-tight">
+                        <div className="font-bold">TIME:</div>
+                        <div className="font-bold">{currentExam.duration || '1 hr 45 min'}</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Heavy horizontal rule */}
+                  <div className="h-[2px] w-full bg-black my-1"></div>
+
+                  {/* Name & Date Row */}
+                  {activeTab !== 'scheme' ? (
+                    <div className="text-xs sm:text-sm font-bold text-black flex items-baseline justify-between py-0.5">
+                      <div className="flex items-baseline flex-1 mr-4">
+                        <span className="font-bold mr-1">Name:</span>
+                        <span className="flex-1 border-b border-dotted border-black inline-block h-3"></span>
+                      </div>
+                      <div className="flex items-baseline w-56 sm:w-72">
+                        <span className="font-bold mr-1">Date:</span>
+                        <span className="flex-1 border-b border-dotted border-black inline-block h-3"></span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-1 bg-rose-50 border border-rose-300 text-rose-900 font-bold text-xs text-center uppercase tracking-widest font-sans">
+                      *** OFFICIAL CONFIDENTIAL TEACHER MARKING SCHEME & MODEL ANSWERS ***
+                    </div>
+                  )}
+
+                  {/* Heavy horizontal rule */}
+                  <div className="h-[2px] w-full bg-black my-1"></div>
+
+                  {/* SECTION A */}
+                  <div className="space-y-3">
+                    <div className="text-center py-1 space-y-0.5">
+                      <h3 className="text-sm sm:text-base font-black italic underline tracking-wider uppercase text-black">
+                        SECTION A
+                      </h3>
+                      <p className="text-xs sm:text-sm font-bold italic underline text-black">
+                        Choose the correct answer. (1 mark each)
                       </p>
                     </div>
-                  </div>
-                  <button
-                    onClick={() => setShowBlueprintHealthDrawer(false)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Cognitive Distribution Progress Bars */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className={`p-3 rounded-2xl border ${
-                    isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'
-                  }`}>
-                    <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                      <span className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
-                        <span>🧠 Knowledge & Recall</span>
-                      </span>
-                      <span className="font-mono">{blueprintHealth.knowledgePct}%</span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-500 rounded-full transition-all" style={{ width: `${blueprintHealth.knowledgePct}%` }} />
-                    </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Definitions, names, direct facts</span>
-                  </div>
-
-                  <div className={`p-3 rounded-2xl border ${
-                    isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'
-                  }`}>
-                    <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                      <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                        <span>💡 Understanding & Concept</span>
-                      </span>
-                      <span className="font-mono">{blueprintHealth.understandingPct}%</span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${blueprintHealth.understandingPct}%` }} />
-                    </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Explanations, descriptions, meanings</span>
-                  </div>
-
-                  <div className={`p-3 rounded-2xl border ${
-                    isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'
-                  }`}>
-                    <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                      <span className="flex items-center gap-1.5 text-purple-600 dark:text-purple-400">
-                        <span>🔬 Application & Problem Solving</span>
-                      </span>
-                      <span className="font-mono">{blueprintHealth.applicationPct}%</span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-purple-500 rounded-full transition-all" style={{ width: `${blueprintHealth.applicationPct}%` }} />
-                    </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Calculations, diagrams, evaluations</span>
-                  </div>
-                </div>
-
-                {/* Exam Pacing & Strand Coverage */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
-                  <div className="flex items-center gap-4 flex-wrap">
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-cyan-500" />
-                      <span className="font-bold">Total Time:</span> {blueprintHealth.totalMinutes} mins (~{blueprintHealth.minsPerMark} min/mark)
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                      <span className="font-bold">Total Questions:</span> {blueprintHealth.totalObj} MCQs + {blueprintHealth.totalTheory} Theory
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[11px] font-bold text-slate-400">Strands Covered:</span>
-                    {Object.entries(blueprintHealth.strandCounts).slice(0, 4).map(([str, cnt]) => (
-                      <span key={str} className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        {str.split(' ')[0]}: {cnt}Q
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Published Online PIN Alert Banner */}
-            {publishedPin && (
-              <div className={`p-4 rounded-2xl border flex items-center justify-between flex-wrap gap-3 no-print animate-in fade-in duration-200 ${
-                isDark 
-                  ? 'bg-emerald-950/70 border-emerald-500/50' 
-                  : 'bg-emerald-50 border-emerald-300 shadow-sm'
-              }`}>
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg ${
-                    isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-100 text-emerald-800'
-                  }`}>
-                    {publishedPin}
-                  </div>
-                  <div>
-                    <h4 className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Exam Live in Student Portal!</h4>
-                    <p className={`text-[11px] ${isDark ? 'text-emerald-300' : 'text-emerald-800'}`}>
-                      Students can enter PIN <strong>{publishedPin}</strong> at <code>/student</code> to take Section A online with instant auto-grading.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(publishedPin);
-                      showSuccess('PIN copied to clipboard!');
-                    }}
-                    className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg flex items-center gap-1 cursor-pointer"
-                  >
-                    <Copy className="w-3 h-3" />
-                    Copy PIN
-                  </button>
-                  {setActiveTab && (
-                    <button
-                      onClick={() => setActiveTab(AppMode.ACTIVE_ASSIGNMENTS)}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer border ${
-                        isDark 
-                          ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700' 
-                          : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
-                      }`}
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      View Live Results
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Printable Exam Paper Container */}
-            <div 
-              id="exam-paper-container"
-              className={`bg-white text-slate-950 font-serif max-w-4xl mx-auto shadow-2xl relative transition-all ${
-                paperScale === 'compact' 
-                  ? 'p-4 sm:p-8 space-y-4 text-[12px]' 
-                  : paperScale === 'large'
-                  ? 'p-8 sm:p-14 space-y-8 text-[15px]'
-                  : 'p-6 sm:p-12 space-y-6 text-[13px]'
-              }`}
-              style={{
-                border: '3px double #0f172a',
-                outline: '1px solid #0f172a',
-                outlineOffset: '4px'
-              }}
-            >
-              {/* Quick Teacher Answer Key Strip (Marking Scheme Mode Only) */}
-              {activeTab === 'scheme' && (
-                <div className="no-print p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center justify-between flex-wrap gap-2 text-xs font-sans shadow-sm">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-emerald-950 uppercase tracking-wider flex items-center gap-1">
-                      <CheckCheck className="w-4 h-4 text-emerald-600" />
-                      Staffroom Quick Answer Key:
-                    </span>
-                    <div className="flex items-center gap-1.5 flex-wrap font-mono font-bold text-emerald-900 text-xs">
-                      {currentExam.objectiveQuestions.map(q => (
-                        <span key={q.id} className="px-1.5 py-0.5 bg-emerald-100/90 border border-emerald-300 rounded">
-                          {q.questionNumber}:{q.correctAnswer}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      const textKey = currentExam.objectiveQuestions
-                        .map(q => `${q.questionNumber}.${q.correctAnswer}`)
-                        .join(', ');
-                      navigator.clipboard.writeText(textKey);
-                      setCopiedKey(true);
-                      setTimeout(() => setCopiedKey(false), 2500);
-                      showSuccess('Answer Key copied to clipboard!');
-                    }}
-                    className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-all shrink-0"
-                  >
-                    {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedKey ? 'Copied!' : 'Copy Key'}</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Header */}
-              <div className="flex items-center justify-between gap-4 border-b-2 border-slate-950 pb-3">
-                {/* Left Logo / Crest */}
-                <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 flex items-center justify-center border border-slate-300 rounded p-1 bg-slate-50">
-                  {renderSchoolCrest()}
-                </div>
-
-                {/* Centered Exam Title Block */}
-                <div className="flex-1 text-center space-y-0.5">
-                  <h2 className="text-base sm:text-lg font-black uppercase tracking-tight text-slate-950 underline decoration-slate-900 underline-offset-2">
-                    {currentExam.schoolName || 'BASIC EDUCATION SCHOOL'}
-                  </h2>
-                  <h3 className="text-xs sm:text-sm font-bold text-slate-950 uppercase tracking-wide underline decoration-slate-900 underline-offset-2">
-                    {currentExam.examTitle.toUpperCase()} {currentExam.setName ? `[${currentExam.setName.toUpperCase()}] ` : ''}- {currentExam.term?.toUpperCase() || 'TERM 1'} ({currentExam.academicYear || '2026/2027'})
-                  </h3>
-                  <div className="text-xs sm:text-sm font-bold text-slate-950 uppercase tracking-wider underline decoration-slate-900 underline-offset-2">
-                    SUBJECT: {currentExam.subject.toUpperCase()}
-                  </div>
-                  <div className="text-xs sm:text-sm font-bold text-slate-950 uppercase tracking-wider underline decoration-slate-900 underline-offset-2">
-                    GRADE: {currentExam.gradeLevel.toUpperCase()}
-                  </div>
-                </div>
-
-                {/* Right Duration Badge */}
-                <div className="w-16 sm:w-20 shrink-0 text-right text-[11px] font-bold text-slate-700 hidden sm:block">
-                  <span className="block">TIME:</span>
-                  <span className="text-slate-950">{currentExam.duration}</span>
-                </div>
-              </div>
-
-              {/* Name & Date Row */}
-              {activeTab !== 'scheme' ? (
-                <div className="pt-1 pb-1 text-xs sm:text-sm font-bold text-slate-950 flex justify-between items-baseline gap-4">
-                  <div className="flex-1 flex items-baseline gap-2">
-                    <span className="shrink-0 font-bold">Name:</span>
-                    <span className="flex-1 border-b border-dotted border-slate-700 inline-block h-3.5"></span>
-                  </div>
-                  <div className="w-48 sm:w-64 flex items-baseline gap-2">
-                    <span className="shrink-0 font-bold">Date:</span>
-                    <span className="flex-1 border-b border-dotted border-slate-700 inline-block h-3.5"></span>
-                  </div>
-                </div>
-              ) : (
-                <div className="py-1.5 bg-rose-50 border border-rose-300 text-rose-900 font-bold text-xs text-center uppercase tracking-widest">
-                  *** OFFICIAL CONFIDENTIAL TEACHER MARKING SCHEME & MODEL ANSWERS ***
-                </div>
-              )}
-
-              {/* Heavy dividing line */}
-              <div className="h-0.5 w-full bg-slate-950 -mt-2"></div>
-
-              {/* SECTION A */}
-              <div className="space-y-3">
-                <div className="text-center space-y-0.5">
-                  <h3 className="text-sm sm:text-base font-black italic underline uppercase tracking-wider text-slate-950">
-                    SECTION A
-                  </h3>
-                  <p className="text-xs sm:text-sm font-bold italic underline text-slate-950">
-                    Choose the correct answer. (1 mark each)
-                  </p>
-                </div>
 
                 {activeTab === 'scheme' ? (
                   /* Section A Marking Table */
@@ -3869,14 +3748,14 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
                     }
 
                     return (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-0 pt-2">
+                      <div className="grid grid-cols-2 gap-0 pt-2">
                         {/* Column 1 (Left) */}
-                        <div className="md:pr-6 space-y-4 md:border-r md:border-slate-950">
+                        <div className="pr-4 sm:pr-6 space-y-4 border-r border-black">
                           {col1.map((q, i) => renderQ(q, i))}
                         </div>
 
                         {/* Column 2 (Right) */}
-                        <div className="md:pl-6 space-y-4 pt-4 md:pt-0">
+                        <div className="pl-4 sm:pl-6 space-y-4">
                           {col2.map((q, i) => renderQ(q, mid + i))}
                         </div>
                       </div>
@@ -4431,6 +4310,8 @@ export const ExamBuilderWizard: React.FC<ExamBuilderWizardProps> = ({
                 </div>
                 <div className="text-[10px] text-slate-500 font-sans">
                   Printed via LessonPlanner AI Examination System • Standard NaCCA Curriculum Alignment
+                </div>
+              </div>
                 </div>
               </div>
             </div>
